@@ -2,6 +2,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import type { ComponentProps } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AnalysisPanel, PanelValidity } from './AnalysisPanel'
+import { StatusBar } from './StatusBar'
+import type { RunValidityAssessment } from '../analysis/runValidity'
+import { assessRunValidity } from '../analysis/runValidity'
+import { trialForecast, trialResultOf } from '../analysis/trialResult'
 import { emptyScenario } from '../model/seed'
 import { useStore } from '../state/store'
 import { installTrial, observeTrial, unstartTrial } from './analysis/trialTestState'
@@ -146,5 +150,51 @@ describe('AnalysisPanel screens', () => {
     expect(after.scenario).toBe(before.scenario)
     expect(after.playback).toBe(before.playback)
     expect(after.mc).toBe(before.mc)
+  })
+
+  it('agrees with StatusBar across pending, captured trial validity, and trialForecast fallback in Analyze', () => {
+    const renderBar = () => {
+      Object.assign(useStore.getInitialState(), useStore.getState())
+      return renderToStaticMarkup(<StatusBar />)
+    }
+    const { scenario, manifest, result } = installTrial(3)
+    useStore.getState().setBoardPhase('analyze')
+
+    // In-progress trial -> pending on both surfaces.
+    expect(render({ phase: 'analyze' })).toContain(pendingLine)
+    expect(renderBar()).toContain('>Validity —</button>')
+    expect(renderBar()).not.toContain('sb-limits')
+
+    // Completed trial without captured validity -> trialForecast fallback on both surfaces.
+    const view = trialResultOf(scenario, manifest, result)
+    const fallbackCount = assessRunValidity(view.scenario, trialForecast(view).assessments).findings
+      .length
+    useStore.setState({
+      playback: {
+        ...useStore.getState().playback,
+        completedAtMs: 2,
+        observedThroughS: view.durationS,
+      },
+    })
+    const fallbackPanel = render({ phase: 'analyze' })
+    const fallbackBar = renderBar()
+    expect(fallbackPanel).toContain('<span class="vline-label">Forecast validity</span>')
+    expect(fallbackPanel).toContain(
+      `<span class="vline-count">${fallbackCount} ${fallbackCount === 1 ? 'finding' : 'findings'}</span>`,
+    )
+    expect(fallbackBar).toContain(`Validity ${fallbackCount}`)
+
+    // Completed trial with captured validity differing from forecast -> both agree on trial validity.
+    const capturedValidity: RunValidityAssessment = { validity: 'valid', findings: [] }
+    const withValidity = Object.assign({}, result, { validity: capturedValidity })
+    useStore.setState({
+      trial: { ...useStore.getState().trial, result: withValidity },
+    })
+    const trialPanel = render({ phase: 'analyze' })
+    const trialBar = renderBar()
+    expect(trialPanel).toContain('<span class="vline-label">Trial validity</span>')
+    expect(trialPanel).toContain('<span class="vline-count">0 findings</span>')
+    expect(trialBar).toContain('>Validity 0</button>')
+    expect(trialBar).not.toContain('sb-limits')
   })
 })

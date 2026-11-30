@@ -53,18 +53,18 @@
       "inputs": [
         "src/"
       ],
-      "sha256": "6690fa199c337912e305045e1c40bd94b9c2f1e6dd7ace784ea68dbf3d5ad37f",
+      "sha256": "87484c85842a393dde0b33ae2afa6383f7d6672cc6fd2553b95af72cd09704ff",
       "reviewedAt": "2026-11-30",
-      "note": "Reviewed worker cancellation transport-failure fix in workerSlot.ts and workerPool.ts; no user-facing guide changes required."
+      "note": "Row 4: StatusBar Validity button and PanelValidity share phase-aware assessment via src/state/validity.ts while Spawn in ring stays forecast-driven"
     },
     {
       "document": "docs/ENGINEERING_REFERENCE.md",
       "inputs": [
         "src/"
       ],
-      "sha256": "d2efecd966b8c357a19254bdfe144e9bc52d3d1cec4b25faa08a10239c9c850e",
+      "sha256": "81f15a2701a7cdb014c1f6dc51e7e09a42aef06058a3e00cbf86d9ff4505b5ad",
       "reviewedAt": "2026-11-30",
-      "note": "Document synchronous cancel postMessage failure handling in workerSlot.ts and workerPool.ts (immediate worker release and single terminal error)."
+      "note": "Row 4: document src/state/validity.ts shared phase-aware validity owner and StatusBar/PanelValidity parity"
     },
     {
       "document": "docs/VERIFICATION.md",

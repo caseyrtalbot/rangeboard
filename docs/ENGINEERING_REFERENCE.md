@@ -516,7 +516,10 @@ src/state/     overrides.ts (useOverrides: the separate override store, activeOv
                labels.ts (run, connection, frame and card-version labels), camera.ts
                (fitCameraTo, screenToWorld), rings.ts (ring keys, pruneRingOverrides), selectors.ts,
                trialSelectors.ts (retained run/basis selection and raw observation horizon),
-               useTrialResult.ts (shared trial snapshot and series hook)
+               useTrialResult.ts (shared trial snapshot and series hook),
+               validity.ts (forecastValidityOf, resolvePhaseValidity, usePhaseValidity:
+               the one phase-aware validity owner shared by StatusBar and PanelValidity,
+               phase-gated outside Analyze so 10 Hz playback ticks do not re-render)
 src/playback/  clock.ts (DT = 0.5 s, stepIndex, stepCount, createSweepClock: the manifest
                step and per-effector fine-step windows), tracks.ts (positions at t), detection.ts
                (prepareSweep: per-sensor terms resolved once per threat; sweepSensorHits,
@@ -632,8 +635,9 @@ src/canvas/    CanvasStage.tsx (stage, pan/zoom, drop target, the two scene Laye
 src/panels/    Toolbar (the 36 px header: brand, scenario name, the lifecycle tabs, the
                phase RunControl, settings, the ⋯ menu with Storage, drawer toggle;
                BoardTools, the 28 px tool row), StatusBar (the 24 px status bar: run
-               id, phase, clock, seed, MC, the ROE chip with the folded status chips,
-               units, validity),
+               id, phase, clock, seed, MC, the ROE chip with the folded status chips
+               including the forecast-only Spawn in ring chip, units, and the
+               phase-aware validity button via usePhaseValidity),
                ViewMenu, Palette, Inspector (+ inspector/kit.tsx over src/ui/kit.tsx,
                spreadText.ts),
                LibraryEditor, settings/ (RunTab, SystemsTab, PhysicsTab and
@@ -1264,11 +1268,15 @@ value)` holds the rule of every edited spec field. It owns the value that clears
   `outcome` and `compare`. `AnalysisPanel`
   takes the phase and the screen, falls back to the phase's first screen, and renders
   `BoardPreparation` for `inputs`. Above the screen it renders `PanelValidity`, the one
-  Validity line (`analysis/ValidityLine.tsx`): the forecast assessment in Prepare and
-  Execute, the completed trial's `view.validity` (else its forecast) in Analyze, and
-  PENDING before a completed trial. Execute hides it unless `ui.validityOpen` is set;
+  Validity line (`analysis/ValidityLine.tsx`), sharing `usePhaseValidity`
+  (`src/state/validity.ts`) with `StatusBar`: the forecast assessment in Prepare and
+  Execute, the completed trial's `view.validity` (else `trialForecast(view)`) in Analyze,
+  and pending (`PENDING` on the line, `Validity —` with no `LIMITS` badge on the button)
+  before a completed trial. Execute hides the line unless `ui.validityOpen` is set;
   `setBoardPhase` clears the flag, so only the status-bar button opens it there. While
-  it is hidden, `PanelValidity` renders nothing and skips the forecast assessment.
+  it is hidden, `PanelValidity` renders nothing and passes `enabled = false` to skip the
+  assessment. Outside Analyze, `usePhaseValidity` returns constant trial/horizon selector
+  values so 10 Hz playback ticks never re-render `StatusBar`.
   App renders `PanelValidity` lazily above the shell's Inputs screen. `PanelSection`
   (`src/ui/PanelSection.tsx`) is the one section head; a collapsible section keeps its
   state in `ui.openSections` by DOM id. `analysis/trackNames.ts` holds

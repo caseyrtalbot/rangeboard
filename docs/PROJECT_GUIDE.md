@@ -30,7 +30,12 @@ there. The panel has no header: a Panel options menu with the field help switch,
 all and Expand all ends the tab row. In Prepare and Analyze the
 [Validity line](../src/panels/analysis/ValidityLine.tsx) under the tab row shows the
 state, the finding count and, when opened, the findings with Place asset and Select
-actions. The status-bar Validity button opens the drawer at the line. The `requestPanel`
+actions. The status-bar Validity button and the Validity line share one phase-aware
+assessment (`src/state/validity.ts`): forecast findings in Prepare and Execute, the
+completed trial's findings (else its forecast) in Analyze, and pending (`Validity —` /
+`PENDING`, with no `LIMITS` badge) in Analyze before a trial completes; clicking the
+button opens the drawer at the line, while the `Spawn in ring` status chip stays tied
+to the forecast picture. The `requestPanel`
 store action opens the drawer at a phase, a screen and a section.
 
 The Library resource opens a drawer with model/system placement, drag-and-drop, model-basis

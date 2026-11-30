@@ -1,13 +1,6 @@
-import { useMemo } from 'react'
-import { engagementPicture } from '../analysis/impact'
-import { assessRunValidity } from '../analysis/runValidity'
-import type { RunValidityAssessment } from '../analysis/runValidity'
-import { trialForecast, trialResultOf } from '../analysis/trialResult'
 import type { BoardPhase } from '../state/runState'
-import { selectRunComplete } from '../state/selectors'
 import { useStore } from '../state/store'
-import { selectTrialHorizon, selectTrialSelection } from '../state/trialSelectors'
-import type { TrialSelection } from '../state/trialSelectors'
+import { usePhaseValidity } from '../state/validity'
 import { BoardPreparation } from './BoardPreparation'
 import { ValidityLine } from './analysis/ValidityLine'
 import { CompareScreen } from './analysis/screens/CompareScreen'
@@ -23,62 +16,22 @@ interface AnalysisPanelProps {
   screen?: AnalysisScreen
 }
 
-interface TrialValidity {
-  assessment: RunValidityAssessment | null
-  source: 'forecast' | 'trial'
-}
-
-/** The selection outside Analyze: a constant, so the hook subscribes to no change. */
-const NO_SELECTION: TrialSelection = { status: 'idle', runId: '' }
-
 /**
- * The completed trial's assessment, or null before the trial completes. A trial
- * without a captured assessment reads its forecast, as the Outcome record does.
- * Outside Analyze it reads nothing, so a playback tick does not re-render it.
- */
-function useTrialValidity(enabled: boolean): TrialValidity {
-  const selection = useStore((s) => (enabled ? selectTrialSelection(s) : NO_SELECTION))
-  const started = useStore((s) => enabled && s.playback.startedAtMs != null)
-  const complete = useStore((s) => enabled && selectRunComplete(s))
-  const horizon = useStore((s) =>
-    enabled ? selectTrialHorizon(s, s.playback.observedThroughS) : 0,
-  )
-  return useMemo(() => {
-    if (!enabled || selection.status !== 'ready' || !started || !complete)
-      return { assessment: null, source: 'trial' }
-    const view = trialResultOf(selection.scenario, selection.result.manifest, selection.result)
-    if (horizon < view.durationS) return { assessment: null, source: 'trial' }
-    return view.validity
-      ? { assessment: view.validity, source: 'trial' }
-      : {
-          assessment: assessRunValidity(view.scenario, trialForecast(view).assessments),
-          source: 'forecast',
-        }
-  }, [enabled, selection, started, complete, horizon])
-}
-
-/**
- * D1: the Validity line for a phase. Prepare and Execute read the forecast picture,
- * as the status bar counts it; Analyze reads the completed trial, else PENDING.
+ * D1: the Validity line for a phase. Prepare and Execute read the forecast picture;
+ * Analyze reads the completed trial (else its forecast), or PENDING before completion.
+ * Shares `usePhaseValidity` with StatusBar so button and line always agree.
  */
 export function PanelValidity({ phase }: { phase: BoardPhase }) {
   const scenario = useStore((s) => s.scenario)
   // Execute shows the line only while the status bar holds it open (D10).
   const shown = useStore((s) => phase !== 'execute' || s.ui.validityOpen)
-  const forecast = useMemo(
-    () =>
-      phase === 'analyze' || !shown
-        ? null
-        : assessRunValidity(scenario, engagementPicture(scenario).assessments),
-    [phase, shown, scenario],
-  )
-  const trial = useTrialValidity(phase === 'analyze')
+  const validity = usePhaseValidity(phase, shown)
   if (!shown) return null
   return (
     <ValidityLine
       phase={phase}
-      assessment={forecast ?? trial.assessment}
-      source={forecast ? 'forecast' : trial.source}
+      assessment={validity.assessment}
+      source={validity.source}
       entities={scenario.entities}
     />
   )

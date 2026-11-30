@@ -6,10 +6,14 @@ import { usePopover } from '../ui/usePopover'
 import { useStore } from '../state/store'
 import { loopEndOf } from './analysis/RunControl'
 import type { Store } from '../state/store'
-import { selectDurationS, selectEffectiveLayers, selectSimTimeS } from '../state/selectors'
+import {
+  selectBoardPhase,
+  selectDurationS,
+  selectEffectiveLayers,
+  selectSimTimeS,
+} from '../state/selectors'
 import { formatRunLabel } from '../state/labels'
-import { assessRunValidity } from '../analysis/runValidity'
-import { engagementPicture } from '../analysis/impact'
+import { forecastValidityOf, usePhaseValidity } from '../state/validity'
 import { runSettings } from '../model/types'
 import type { EnvironmentSpec, Roe, Scenario } from '../model/types'
 import { formatTime } from '../geometry/geo'
@@ -111,28 +115,18 @@ interface SpawnWarning {
   hint: string
 }
 
-interface Validity {
-  count: number
-  spawn: SpawnWarning | null
-}
-
-const validityCache = new WeakMap<Scenario, Validity>()
+const spawnWarningCache = new WeakMap<Scenario, SpawnWarning | null>()
 
 /**
- * Findings of the deterministic picture, as the Prepare overview reads them, and the
- * spawn-in-ring finding the chip shows. Derived live, never stored, cached by scenario.
+ * Forecast-only spawn-in-ring finding the status chip shows, cached by scenario.
+ * Independent of the phase-aware Validity button assessment.
  */
-function selectValidity(s: Store): Validity {
-  const cached = validityCache.get(s.scenario)
-  if (cached) return cached
-  const { findings } = assessRunValidity(s.scenario, engagementPicture(s.scenario).assessments)
-  const finding = findings.find((f) => f.id === 'spawn-in-ring')
-  const validity = {
-    count: findings.length,
-    spawn: finding ? { uasIds: finding.uasIds, hint: finding.message } : null,
-  }
-  validityCache.set(s.scenario, validity)
-  return validity
+function selectSpawnWarning(s: Store): SpawnWarning | null {
+  if (spawnWarningCache.has(s.scenario)) return spawnWarningCache.get(s.scenario) ?? null
+  const finding = forecastValidityOf(s.scenario).findings.find((f) => f.id === 'spawn-in-ring')
+  const warning = finding ? { uasIds: finding.uasIds, hint: finding.message } : null
+  spawnWarningCache.set(s.scenario, warning)
+  return warning
 }
 
 /** Replicates done against the loop end RunControl reports; a dash before any run. */
@@ -173,10 +167,13 @@ export const StatusBar = memo(function StatusBar({
 }) {
   const runSeq = useStore((s) => s.playback.runSeq)
   const phase = useStore((s) => s.playback.phase)
+  const boardPhase = useStore(selectBoardPhase)
   const seed = useStore((s) => runSettings(s.scenario).seed)
   const mcText = useStore(selectMcText)
   const units = useStore((s) => s.ui.units)
-  const { count: validity, spawn: spawnWarning } = useStore(selectValidity)
+  const { assessment } = usePhaseValidity(boardPhase)
+  const validityCount = assessment ? assessment.findings.length : null
+  const spawnWarning = useStore(selectSpawnWarning)
   const environment = useStore((s) => s.scenario.environment)
   const threatWez = useStore((s) => selectEffectiveLayers(s).threatWez)
   const save = useStore((s) => s.save)
@@ -268,8 +265,8 @@ export const StatusBar = memo(function StatusBar({
         title="Open the validity findings"
         onClick={onOpenValidity}
       >
-        Validity {validity}
-        {validity > 0 && <span className="sb-limits">LIMITS</span>}
+        Validity {validityCount ?? '—'}
+        {validityCount != null && validityCount > 0 && <span className="sb-limits">LIMITS</span>}
       </button>
     </div>
   )
