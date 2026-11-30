@@ -37,13 +37,17 @@ The Library resource opens a drawer with model/system placement, drag-and-drop, 
 editing, tactics and library import/export. `L` toggles it and Escape returns focus to its
 button. Prepare groups run configuration, environment, doctrine and requirement inputs.
 Prepare > Inputs is the one editor for Fire doctrine and Environment; Settings links to it.
-The board editing tools and Range show only in Prepare. The one Run control sits in the
+The board editing tools and Range show only in Prepare. Leaving Prepare ends any
+in-progress Prepare-only gesture (tactic raid draft, path, ISR CAP, connect, boundary,
+calibrate, underlay move, connect offer, context menu, location dialog and armed
+placement) while keeping Measure and pinned measurements intact; Threat tactics in the
+Library drawer are available only in Prepare. The one Run control sits in the
 top bar: Run in Prepare, Pause or Resume in Execute, Run again in Analyze. After a delete or a place the
 timeline shows the action and "Undo ⌘Z" for 4 s.
 The canvas tool row separates View preferences (layer presets, theme, units, basemap and
 layers) from Range (location, calibrated image, image movement and saved opacity). Existing
 scenario actions govern changes and undo; automatic documented connections remain their
-own undo step. Pending placement is cancelled by a competing tool or a change to the entity
+own undo step. Pending placement is cancelled by a phase change, a competing tool or a change to the entity
 or system-preset count. Escape closes an open dialog before it
 cancels a placement. The calibrate tool shows a strip until Escape or Cancel ends it.
 A UAS takes either a hand-drawn flight path or an ISR CAP. Draw ISR CAP in the context

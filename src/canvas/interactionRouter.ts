@@ -20,6 +20,8 @@ export interface InteractionState {
   libraryOpen: boolean
   /** A library item is armed and waits for a canvas click. */
   placementArmed: boolean
+  /** True while the board is in Prepare; editing gestures and raid commits run only there. */
+  prepare: boolean
   tool: Tool
   /** Both calibrate points are placed; Escape then also restores toolbar focus. */
   calibratePlaced: boolean
@@ -128,14 +130,14 @@ function routeEntityClick(
   intent: Extract<Intent, { kind: 'click-entity' }>,
   state: InteractionState,
 ): Action {
-  if (state.tool === 'connect')
+  if (state.prepare && state.tool === 'connect')
     return state.connectFrom ? { type: 'complete-connect' } : { type: 'begin-connect' }
-  if (state.tool === 'path')
+  if (state.prepare && state.tool === 'path')
     return intent.entityKind === 'uas' && !state.pathStarted ? { type: 'begin-path' } : CONTINUE
   // A measurement end on an asset follows that asset; on empty board it stays put.
   if (state.tool === 'measure') return { type: 'measure-entity' }
   if (state.tool !== 'select') return CONTINUE
-  if (state.raidDraft) return CONTINUE
+  if (state.prepare && state.raidDraft) return CONTINUE
   return { type: 'select-entity', additive: intent.shiftKey }
 }
 
@@ -149,13 +151,13 @@ function routeStageClick(
 ): Action {
   if (state.clickSuppressed) return CONSUME
   if (state.placementArmed) return { type: 'place' }
-  if (state.raidDraft) return { type: 'commit-raid' }
-  if (state.tool === 'boundary' || state.tool === 'path')
+  if (state.prepare && state.raidDraft) return { type: 'commit-raid' }
+  if (state.prepare && (state.tool === 'boundary' || state.tool === 'path'))
     return intent.inPlacePair ? CONSUME : { type: 'add-draft-point' }
   // The second CAP click sets the radius; a double click on the center is that click.
-  if (state.tool === 'cap')
+  if (state.prepare && state.tool === 'cap')
     return state.capCenterPlaced ? { type: 'finish-cap' } : { type: 'add-draft-point' }
-  if (state.tool === 'calibrate') return { type: 'set-calibrate-point' }
+  if (state.prepare && state.tool === 'calibrate') return { type: 'set-calibrate-point' }
   if (state.tool === 'measure') return { type: 'measure-point' }
   if (intent.onEmpty && state.tool === 'select')
     return intent.onRing ? CONSUME : { type: 'clear-selection' }
@@ -170,6 +172,7 @@ export const IDLE_INTERACTION: InteractionState = {
   locationDialogOpen: false,
   libraryOpen: false,
   placementArmed: false,
+  prepare: true,
   tool: 'select',
   calibratePlaced: false,
   raidDraft: false,

@@ -159,6 +159,7 @@ function TacticsSection(props: {
   onClose?: () => void
 }) {
   const armedTacticId = useStore((s) => s.ui.raidDraft?.tacticId ?? null)
+  const prepare = useStore((s) => s.ui.boardPhase === 'prepare')
   const { armRaidDraft, cancelRaidDraft, setRightTab } = useStore.getState()
   const q = props.query
   const tactics = q
@@ -179,6 +180,7 @@ function TacticsSection(props: {
             key={t.id}
             className={`palette-item ${armedTacticId === t.id ? 'selected' : ''}`}
             type="button"
+            disabled={!prepare}
             onClick={() => {
               // Clicking the armed tactic again disarms it; another click re-arms.
               if (armedTacticId === t.id) {
@@ -186,10 +188,15 @@ function TacticsSection(props: {
                 return
               }
               armRaidDraft(t.id)
+              if (!useStore.getState().ui.raidDraft) return
               setRightTab('inspect')
               props.onClose?.()
             }}
-            title={`${t.name}: ${t.description} (study ${t.sourceRef})`}
+            title={
+              prepare
+                ? `${t.name}: ${t.description} (study ${t.sourceRef})`
+                : `${t.name}: available in Prepare`
+            }
           >
             <Glyph kind="uas" color={KIND_INK.uas} size={12} />
             <RowText name={t.name} meta={`${t.id} · Tactic`} full={`${t.id} · ${t.name}`} />

@@ -91,6 +91,7 @@ export const CanvasStage = memo(function CanvasStage({
   // Field subscriptions, not the whole `ui` object, so an unrelated ui field does
   // not re-render the stage.
   const tool = useStore((s) => s.ui.tool)
+  const prepare = useStore((s) => s.ui.boardPhase === 'prepare')
   const basemap = useStore((s) => s.ui.basemap)
   const moveUnderlay = useStore((s) => s.ui.moveUnderlay)
   const raidDraft = useStore((s) => s.ui.raidDraft)
@@ -309,6 +310,7 @@ export const CanvasStage = memo(function CanvasStage({
       { kind: 'click-stage', onEmpty, inPlacePair: isInPlacePair(), onRing },
       {
         ...IDLE_INTERACTION,
+        prepare,
         tool,
         raidDraft: raidDraft != null,
         placementArmed: onPlace != null,
@@ -518,7 +520,13 @@ export const CanvasStage = memo(function CanvasStage({
                 : { x: event.clientX - rect.left, y: event.clientY - rect.top }
             const action = routeInteraction(
               { kind: 'click-stage', onEmpty: true, inPlacePair: false },
-              { ...IDLE_INTERACTION, tool, raidDraft: raidDraft != null, placementArmed: true },
+              {
+                ...IDLE_INTERACTION,
+                prepare,
+                tool,
+                raidDraft: raidDraft != null,
+                placementArmed: true,
+              },
             )
             dispatch(action, toWorld(screen), screen)
           }}

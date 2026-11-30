@@ -146,6 +146,19 @@ describe('stage click precedence', () => {
     expect(onRing('select')).toEqual({ type: 'consume' })
     expect(onRing('path')).toEqual({ type: 'add-draft-point' })
   })
+
+  it('outside Prepare, raidDraft and Prepare-only draw tools never commit or draw while measure stays active', () => {
+    expect(stage({ prepare: false, raidDraft: true })).toEqual({ type: 'clear-selection' })
+    expect(stage({ prepare: false, raidDraft: true }, false)).toEqual({ type: 'consume' })
+    for (const tool of ['boundary', 'path', 'cap', 'calibrate', 'connect'] as const) {
+      expect(stage({ prepare: false, tool, raidDraft: true, capCenterPlaced: true })).toEqual({
+        type: 'consume',
+      })
+    }
+    expect(stage({ prepare: false, tool: 'measure', raidDraft: true })).toEqual({
+      type: 'measure-point',
+    })
+  })
 })
 
 describe('entity click precedence', () => {
@@ -191,6 +204,18 @@ describe('entity click precedence', () => {
   it('shift adds to the selection only under select', () => {
     expect(entity({}, 'uas', true)).toEqual({ type: 'select-entity', additive: true })
     expect(entity({ tool: 'connect' }, 'uas', true)).toEqual({ type: 'begin-connect' })
+  })
+
+  it('outside Prepare, raidDraft does not steal entity selection and measure still picks entities', () => {
+    expect(entity({ prepare: false, raidDraft: true }, 'uas')).toEqual({
+      type: 'select-entity',
+      additive: false,
+    })
+    expect(entity({ prepare: false, tool: 'connect' }, 'sensor')).toEqual({ type: 'continue' })
+    expect(entity({ prepare: false, tool: 'path' }, 'uas')).toEqual({ type: 'continue' })
+    expect(entity({ prepare: false, tool: 'measure' }, 'uas')).toEqual({
+      type: 'measure-entity',
+    })
   })
 })
 

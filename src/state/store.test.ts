@@ -37,6 +37,7 @@ import {
 } from '../io/storageKeys'
 import { ControlledWorker } from '../playback/controlledWorker'
 import { parseScenarioData } from '../io/persist'
+import { IDLE_INTERACTION, routeInteraction } from '../canvas/interactionRouter'
 
 /** Supply a real retained result for clock tests; async worker ownership lives in store.trial.test. */
 function prepareReadyTrial() {
@@ -2463,5 +2464,178 @@ describe('draft reconciliation and commit integrity', () => {
       { x: -1000, y: 0 },
       { x: 500, y: 0 },
     ])
+  })
+})
+
+describe('Prepare-only gestures end when leaving Prepare', () => {
+  beforeEach(reset)
+
+  it.each(['execute', 'analyze'] as const)(
+    'leaving Prepare for %s disarms raidDraft and blocks stage-click commit',
+    (targetPhase) => {
+      const st = useStore.getState()
+      const assetModel = st.scenario.library.find((m) => m.kind === 'asset')!
+      st.addEntityFromModel(assetModel.id, { x: 0, y: 0 })
+      st.armRaidDraft('RUS-TAC-02')
+      expect(useStore.getState().ui.raidDraft).not.toBeNull()
+
+      const scenarioBefore = useStore.getState().scenario
+      const pastBefore = useStore.getState().past.length
+
+      useStore.getState().setBoardPhase(targetPhase)
+
+      const afterSwitch = useStore.getState()
+      expect(afterSwitch.ui.raidDraft).toBeNull()
+
+      // Mirror CanvasStage.handleClick routing against live store state.
+      const action = routeInteraction(
+        { kind: 'click-stage', onEmpty: true, inPlacePair: false },
+        {
+          ...IDLE_INTERACTION,
+          tool: afterSwitch.ui.tool,
+          raidDraft: afterSwitch.ui.raidDraft != null,
+          capCenterPlaced: afterSwitch.ui.tool === 'cap' && afterSwitch.ui.draftPoints.length > 0,
+        },
+      )
+      expect(action).not.toEqual({ type: 'commit-raid' })
+      if (action.type === 'commit-raid') {
+        useStore.getState().commitRaid({ x: 0, y: -5000 })
+      }
+      expect(useStore.getState().scenario).toBe(scenarioBefore)
+      expect(useStore.getState().past).toHaveLength(pastBefore)
+
+      // Strict Prepare-only gating: armRaidDraft and commitRaid are no-ops outside Prepare.
+      useStore.getState().armRaidDraft('RUS-TAC-02')
+      expect(useStore.getState().ui.raidDraft).toBeNull()
+      useStore.setState((cur) => ({
+        ui: {
+          ...cur.ui,
+          raidDraft: {
+            tacticId: 'RUS-TAC-02',
+            platformSpecId: 'lib-fpv7',
+            targetEntityId: scenarioBefore.entities[0].id,
+            shipCount: 8,
+          },
+        },
+      }))
+      useStore.getState().commitRaid({ x: 0, y: -5000 })
+      expect(useStore.getState().scenario).toBe(scenarioBefore)
+      expect(useStore.getState().past).toHaveLength(pastBefore)
+    },
+  )
+
+  it.each(['execute', 'analyze'] as const)(
+    'leaving Prepare for %s clears Path, CAP, Connect, Boundary, Calibrate and transient Prepare UI',
+    (targetPhase) => {
+      const st = useStore.getState()
+      st.addEntityFromModel('lib-rps42', { x: 0, y: 0 })
+      st.addEntityFromModel('lib-faadc2', { x: 200, y: 0 })
+      st.addEntityFromModel('lib-mugin5', { x: -1000, y: 0 })
+      const [radar, , uas] = useStore.getState().scenario.entities
+
+      // Path draft.
+      useStore.getState().beginPath(uas.id)
+      useStore.getState().addDraftPoint({ x: 500, y: 0 })
+      useStore.getState().setBoardPhase(targetPhase)
+      expect(useStore.getState().ui).toMatchObject({
+        tool: 'select',
+        pathEntityId: null,
+        draftPoints: [],
+      })
+
+      // CAP draft.
+      useStore.getState().setBoardPhase('prepare')
+      useStore.getState().beginCap(uas.id)
+      useStore.getState().addDraftPoint({ x: 0, y: -2000 })
+      useStore.getState().setBoardPhase(targetPhase)
+      expect(useStore.getState().ui).toMatchObject({
+        tool: 'select',
+        pathEntityId: null,
+        draftPoints: [],
+      })
+
+      // Connect draft.
+      useStore.getState().setBoardPhase('prepare')
+      useStore.getState().setTool('connect')
+      useStore.getState().beginConnect(radar.id)
+      useStore.getState().setBoardPhase(targetPhase)
+      expect(useStore.getState().ui).toMatchObject({
+        tool: 'select',
+        connectFromId: null,
+      })
+
+      // Boundary draft.
+      useStore.getState().setBoardPhase('prepare')
+      useStore.getState().setTool('boundary')
+      useStore.getState().addDraftPoint({ x: 0, y: 0 })
+      useStore.getState().addDraftPoint({ x: 500, y: 500 })
+      useStore.getState().setBoardPhase(targetPhase)
+      expect(useStore.getState().ui).toMatchObject({
+        tool: 'select',
+        draftPoints: [],
+      })
+
+      // Calibrate, moveUnderlay, connectSuggestion, contextMenu, locationDialogOpen.
+      useStore.getState().setBoardPhase('prepare')
+      useStore.getState().setTool('calibrate')
+      useStore.getState().setCalibratePoint({ x: 0, y: 0 })
+      useStore.getState().setCalibratePoint({ x: 1000, y: 0 })
+      useStore.getState().setMoveUnderlay(true)
+      useStore.getState().openConnectSuggestion(radar.id, { x: 40, y: 40 }, { always: true })
+      useStore.getState().openContextMenu({ x: 20, y: 20 }, { x: 0, y: 0 }, radar.id)
+      useStore.getState().setLocationDialogOpen(true)
+      expect(useStore.getState().ui.calibrateA).not.toBeNull()
+      expect(useStore.getState().ui.calibrateB).not.toBeNull()
+      expect(useStore.getState().ui.moveUnderlay).toBe(true)
+      expect(useStore.getState().ui.connectSuggestion).not.toBeNull()
+      expect(useStore.getState().ui.contextMenu).not.toBeNull()
+      expect(useStore.getState().ui.locationDialogOpen).toBe(true)
+
+      useStore.getState().setBoardPhase(targetPhase)
+      expect(useStore.getState().ui).toMatchObject({
+        tool: 'select',
+        calibrateA: null,
+        calibrateB: null,
+        moveUnderlay: false,
+        connectSuggestion: null,
+        contextMenu: null,
+        locationDialogOpen: false,
+        placementPreview: null,
+      })
+    },
+  )
+
+  it('preserves Measure tool, in-progress measureFrom, pinned measures, and playback across phases', () => {
+    const st = useStore.getState()
+    st.addEntityFromModel('lib-rps42', { x: 0, y: 0 })
+    const [radar] = useStore.getState().scenario.entities
+
+    // Start a live playback run so simTimeS, observedThroughS, playing, and runId are non-trivial.
+    prepareReadyTrial()
+    useStore.getState().startRun()
+    useStore.getState().advanceRun(12)
+    const playbackBefore = useStore.getState().playback
+    expect(playbackBefore.playing).toBe(true)
+    expect(playbackBefore.simTimeS).toBeGreaterThan(0)
+    expect(playbackBefore.observedThroughS).toBeGreaterThan(0)
+
+    // Pin one measurement and start a second in-progress measurement.
+    useStore.getState().setTool('measure')
+    useStore.getState().addMeasureEnd({ point: { x: 0, y: 0 } })
+    useStore.getState().addMeasureEnd({ point: { x: 1000, y: 0 } })
+    useStore.getState().addMeasureEnd({ entityId: radar.id })
+    const pinnedBefore = useStore.getState().ui.measures
+    const measureFromBefore = useStore.getState().ui.measureFrom
+    expect(pinnedBefore).toHaveLength(1)
+    expect(measureFromBefore).toEqual({ entityId: radar.id })
+
+    for (const phase of ['execute', 'analyze', 'prepare'] as const) {
+      useStore.getState().setBoardPhase(phase)
+      const cur = useStore.getState()
+      expect(cur.ui.tool).toBe('measure')
+      expect(cur.ui.measureFrom).toEqual(measureFromBefore)
+      expect(cur.ui.measures).toBe(pinnedBefore)
+      expect(cur.playback).toBe(playbackBefore)
+    }
   })
 })

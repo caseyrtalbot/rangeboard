@@ -836,6 +836,7 @@ export default function App() {
   useEffect(() => {
     const stopBoard = useStore.subscribe((state, previous) => {
       if (
+        state.ui.boardPhase !== previous.ui.boardPhase ||
         state.ui.tool !== previous.ui.tool ||
         state.ui.raidDraft !== previous.ui.raidDraft ||
         state.scenario.entities.length !== previous.scenario.entities.length ||

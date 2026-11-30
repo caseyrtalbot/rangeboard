@@ -626,18 +626,16 @@ function sameSelection(a: Selection, b: Selection): boolean {
 }
 
 /**
- * Every in-progress interaction field, as `cancelDraft` clears them, plus the placement
- * preview: a replace drops it, and `cancelDraft` keeps it because library placement and
- * calibration also call `cancelDraft`.
+ * Every Prepare-only in-progress gesture and transient editing surface. Cleared when
+ * leaving Prepare; excludes `measureFrom` because Measure works in every phase.
  */
-const CLEARED_DRAFT: Pick<
+const CLEARED_PREPARE_GESTURES: Pick<
   UiState,
   | 'draftPoints'
   | 'pathEntityId'
   | 'connectFromId'
   | 'calibrateA'
   | 'calibrateB'
-  | 'measureFrom'
   | 'moveUnderlay'
   | 'contextMenu'
   | 'locationDialogOpen'
@@ -650,13 +648,22 @@ const CLEARED_DRAFT: Pick<
   connectFromId: null,
   calibrateA: null,
   calibrateB: null,
-  measureFrom: null,
   moveUnderlay: false,
   contextMenu: null,
   locationDialogOpen: false,
   raidDraft: null,
   connectSuggestion: null,
   placementPreview: null,
+}
+
+/**
+ * Every in-progress interaction field, as `cancelDraft` clears them, plus the placement
+ * preview: a replace drops it, and `cancelDraft` keeps it because library placement and
+ * calibration also call `cancelDraft`.
+ */
+const CLEARED_DRAFT: typeof CLEARED_PREPARE_GESTURES & Pick<UiState, 'measureFrom'> = {
+  ...CLEARED_PREPARE_GESTURES,
+  measureFrom: null,
 }
 
 /**
@@ -1359,7 +1366,9 @@ export const useStore = create<Store>()((set, get) => {
       }),
 
     armRaidDraft: (tacticId) => {
-      const raidDraft = raidDraftFor(get().scenario, tacticId)
+      const { ui, scenario } = get()
+      if (ui.boardPhase !== 'prepare') return
+      const raidDraft = raidDraftFor(scenario, tacticId)
       if (!raidDraft) return
       // Arming clears any draw draft so the next canvas click places the raid axis.
       set((st) => ({
@@ -1387,7 +1396,7 @@ export const useStore = create<Store>()((set, get) => {
 
     commitRaid: (axisAnchor) => {
       const { ui, scenario } = get()
-      if (!ui.raidDraft) return
+      if (ui.boardPhase !== 'prepare' || !ui.raidDraft) return
       // Null until a UAS platform and a target asset are chosen; the draft stays armed.
       const raid = buildRaid(scenario, ui.raidDraft, axisAnchor)
       if (!raid) return
@@ -1830,8 +1839,9 @@ export const useStore = create<Store>()((set, get) => {
       patchRunTimeline({ viewport: shown, follow: false })
       get().scrubTo(tS)
     },
-    // Editing tools belong to Prepare: leaving it drops any drawing tool back to Select.
-    // Measure only reads the board, so it stays armed in every phase.
+    // Editing tools and gestures belong to Prepare: leaving it drops every Prepare-only
+    // gesture and returns any drawing tool to Select. Measure only reads the board, so
+    // it and its in-progress/pinned state stay armed in every phase.
     // A phase change closes the Validity line, so Execute shows it only from the status bar (D1).
     // A placement preview belongs to Prepare, so a phase change drops it too.
     setBoardPhase: (boardPhase) =>
@@ -1841,6 +1851,7 @@ export const useStore = create<Store>()((set, get) => {
           : {
               ui: {
                 ...st.ui,
+                ...(boardPhase === 'prepare' ? {} : CLEARED_PREPARE_GESTURES),
                 boardPhase,
                 tool: boardPhase === 'prepare' || st.ui.tool === 'measure' ? st.ui.tool : 'select',
                 validityOpen: false,

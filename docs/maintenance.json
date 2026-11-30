@@ -37,9 +37,9 @@
         "src/main.tsx",
         "package-lock.json"
       ],
-      "sha256": "2beba8bc58aebcd85a84594e4ca0ac71307684e34244f1a9db32ca8d3d01a1a6",
-      "reviewedAt": "2026-10-22",
-      "note": "Added the Measure tool (M key in src/App.tsx); the README names no shortcuts or tools and its text stands."
+      "sha256": "f923f5358dfb1c8423f869295bc8a79155e73c2a3d40fde342b55e1a4479eded",
+      "reviewedAt": "2026-11-30",
+      "note": "Row 2: App.tsx clears armed placement on any boardPhase change; README names no phase gesture details and its text stands."
     },
     {
       "document": "docs/README.md",
@@ -53,18 +53,18 @@
       "inputs": [
         "src/"
       ],
-      "sha256": "623f3057ea0778d684991d4f02c92e9883d554b33ec900601897c1dbde8f217e",
+      "sha256": "1cb229c93d739bd53c3e3ca5131abaf0c5093acc4877ce2f8e61cb320f531d6d",
       "reviewedAt": "2026-11-30",
-      "note": "Row 1: store-only draft reconciliation and commit-time entity validation; no user-facing workflow change in the guide."
+      "note": "Row 2: document Prepare-only gesture clearing when leaving Prepare, Measure preservation, and Prepare-only Threat tactics."
     },
     {
       "document": "docs/ENGINEERING_REFERENCE.md",
       "inputs": [
         "src/"
       ],
-      "sha256": "2429f0b56a72497264afaab2ec3f791b016c1e6bc1370555e6efbeca760645ca",
+      "sha256": "a354a709b24e8738dc28292f549eb79ce21890b611139ab5f5670dbbc3a2828c",
       "reviewedAt": "2026-11-30",
-      "note": "Row 1: reconcile UI drafts on scenario install and resolve connect/path/CAP entities in the installed scenario at commit."
+      "note": "Row 2: document CLEARED_PREPARE_GESTURES in setBoardPhase, strict Prepare-only raid gating, App placement clearing, and InteractionState.prepare."
     },
     {
       "document": "docs/VERIFICATION.md",

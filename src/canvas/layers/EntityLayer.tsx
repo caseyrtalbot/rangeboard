@@ -511,11 +511,12 @@ function hover(e: KonvaEventObject<MouseEvent>, id: string) {
 
 function handleClick(e: KonvaEventObject<MouseEvent>, entity: Entity) {
   const store = useStore.getState()
-  const { tool, connectFromId, pathEntityId, raidDraft } = store.ui
+  const { tool, connectFromId, pathEntityId, raidDraft, boardPhase } = store.ui
   const action = routeInteraction(
     { kind: 'click-entity', entityKind: entity.kind, shiftKey: e.evt.shiftKey },
     {
       ...IDLE_INTERACTION,
+      prepare: boardPhase === 'prepare',
       tool,
       connectFrom: connectFromId != null,
       pathStarted: pathEntityId != null,

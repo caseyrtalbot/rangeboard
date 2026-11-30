@@ -253,5 +253,19 @@ describe('Palette drawer', () => {
 
     expect(tactic).toContain('palette-item')
     expect(tactic).toContain('RUS-LR-01')
+    expect(tactic).not.toContain('disabled=""')
+  })
+
+  it('disables tactic buttons outside Prepare', () => {
+    for (const phase of ['execute', 'analyze'] as const) {
+      useStore.getState().setBoardPhase(phase)
+      const html = render()
+      const tactic = html.match(
+        /<button[^>]*title="[^"]*available in Prepare"[^>]*>[\s\S]*?<\/button>/,
+      )?.[0]
+      expect(tactic).toContain('disabled=""')
+      expect(tactic).toContain('RUS-LR-01')
+    }
+    useStore.getState().setBoardPhase('prepare')
   })
 })

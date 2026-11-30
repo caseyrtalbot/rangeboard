@@ -43,6 +43,14 @@ Breaking one of these breaks the app.
   `startedAtMs` or `basisSignature`.
 - **Board phase and horizon:** `BoardPhase` is exported only from `state/runState.ts`.
   `ui.boardPhase` starts at Prepare and is never persisted or recorded in undo history.
+  Leaving Prepare (`setBoardPhase` to Execute or Analyze) clears every Prepare-only
+  editing gesture through `CLEARED_PREPARE_GESTURES` (`draftPoints`, `pathEntityId`,
+  `connectFromId`, `calibrateA`, `calibrateB`, `moveUnderlay`, `contextMenu`,
+  `locationDialogOpen`, `raidDraft`, `connectSuggestion`, `placementPreview`), resets
+  non-`measure` tools to `select`, and closes `validityOpen`, while preserving `measure`,
+  `measureFrom`, pinned `measures`, and playback state. `App.tsx` also clears armed
+  library placement on any `ui.boardPhase` change, and `armRaidDraft`/`commitRaid` are
+  strictly Prepare-only.
   `analysis/horizon.ts` is store-free: frozen full-run and empty horizons, inclusive time
   checks and leading sample counts. `selectExecutionHorizon` returns the
   full-run constant in Prepare and Analyze, the empty constant when `startedAtMs == null`
@@ -1681,10 +1689,11 @@ state)` is the one owner of that Escape order and of click precedence. `App.tsx`
   dispatch the returned action; none of them orders the rules itself. `continue` hands
   the event to the next owner (`usePopover`, the palette, the stage under an entity).
   Stage click precedence: a marquee-paired click is dropped, then an armed placement,
-  then the raid draft, then the draw tools (an in-place double-click's second click is
-  no vertex), then a plain select click on empty canvas clears the selection. An entity
-  click is owned by connect, measure and select; path owns only the UAS that starts a draft;
-  boundary, calibrate, cap and a raid draft bubble it to the stage. Under cap a stage
+  then (in Prepare, `state.prepare`) the raid draft, then the draw tools (an in-place
+  double-click's second click is no vertex), then measure in every phase, then a plain
+  select click on empty canvas clears the selection. An entity click is owned by connect
+  (in Prepare), measure and select; path owns only the UAS that starts a draft in Prepare;
+  boundary, calibrate, cap and a raid draft in Prepare bubble it to the stage. Under cap a stage
   click is the center while no draft point exists, else `finish-cap`, an in-place pair
   included. Under measure an entity click is an entity end and a stage click a point
   end. The matrix is
