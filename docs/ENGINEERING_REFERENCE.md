@@ -63,7 +63,11 @@ Breaking one of these breaks the app.
   decides per operation what history, selection, ring overrides, playback, `mc` and
   `trial` do (`edit` pushes, `undo`/`redo` walk, `replace` clears history and cancels every
   worker). A rule for "a new Scenario is current" belongs there, keyed by operation, never
-  in one caller. History holds snapshots only, with no action label:
+  in one caller. Alongside `installScenario`, `store.ts`'s `install` reconciles entity- and
+  model-referenced UI drafts (`connectFromId`, `pathEntityId`, `connectSuggestion`,
+  `contextMenu`, `measureFrom`, `raidDraft`) against the installed scenario on `edit`,
+  `undo` and `redo`, and `begin*`/`completeConnect`/`finishPath`/`finishCap`/`updateCap`
+  resolve entities in that scenario so stale clicks never write dangling references. History holds snapshots only, with no action label:
   `lastUndoableAction` (`src/state/lastAction.ts`) names a delete or a place for the undo
   cue by comparing entity ids of the last `past` snapshot and `scenario`;
   `actionBeforeMount` names an edit made before the lazy cue chunk loaded. A redo adds the

@@ -659,6 +659,73 @@ const CLEARED_DRAFT: Pick<
   placementPreview: null,
 }
 
+/**
+ * Reconcile entity- and model-referenced UI drafts against the newly installed
+ * scenario. Returns the input `ui` reference when nothing changed, so unchanged
+ * subscribers never re-render.
+ */
+function reconcileUiForScenario(
+  ui: UiState,
+  scenario: Scenario,
+  op: 'edit' | 'undo' | 'redo',
+  ringOverrides: RingOverrides,
+): UiState {
+  const hasEntity = (id: string) => scenario.entities.some((e) => e.id === id)
+  const hasModel = (id: string) => scenario.library.some((m) => m.id === id)
+
+  const dropConnect = ui.connectFromId != null && !hasEntity(ui.connectFromId)
+  const dropPath = ui.pathEntityId != null && !hasEntity(ui.pathEntityId)
+  const dropSuggestion =
+    ui.connectSuggestion != null && (op !== 'edit' || !hasEntity(ui.connectSuggestion.entityId))
+  const dropContextMenu = ui.contextMenu?.entityId != null && !hasEntity(ui.contextMenu.entityId)
+  const dropMeasureFrom =
+    ui.measureFrom != null && 'entityId' in ui.measureFrom && !hasEntity(ui.measureFrom.entityId)
+
+  let nextRaidDraft = ui.raidDraft
+  if (ui.raidDraft != null) {
+    const missingTarget =
+      ui.raidDraft.targetEntityId != null && !hasEntity(ui.raidDraft.targetEntityId)
+    const missingPlatform =
+      ui.raidDraft.platformSpecId != null && !hasModel(ui.raidDraft.platformSpecId)
+    if (missingTarget || missingPlatform) {
+      nextRaidDraft = {
+        ...ui.raidDraft,
+        targetEntityId: missingTarget ? null : ui.raidDraft.targetEntityId,
+        platformSpecId: missingPlatform ? null : ui.raidDraft.platformSpecId,
+      }
+    }
+  }
+
+  if (
+    ringOverrides === ui.ringOverrides &&
+    !dropConnect &&
+    !dropPath &&
+    !dropSuggestion &&
+    !dropContextMenu &&
+    !dropMeasureFrom &&
+    nextRaidDraft === ui.raidDraft
+  ) {
+    return ui
+  }
+
+  return {
+    ...ui,
+    ringOverrides,
+    ...(dropConnect ? { connectFromId: null } : {}),
+    ...(dropPath
+      ? {
+          pathEntityId: null,
+          draftPoints: [],
+          tool: ui.tool === 'path' || ui.tool === 'cap' ? ('select' as const) : ui.tool,
+        }
+      : {}),
+    ...(dropSuggestion ? { connectSuggestion: null } : {}),
+    ...(dropContextMenu ? { contextMenu: null } : {}),
+    ...(dropMeasureFrom ? { measureFrom: null } : {}),
+    ...(nextRaidDraft !== ui.raidDraft ? { raidDraft: nextRaidDraft } : {}),
+  }
+}
+
 export const useStore = create<Store>()((set, get) => {
   /** Worker messages reach the store through its sinks, never a slot directly. */
   const sinks: AnalysisSinks = {
@@ -673,8 +740,9 @@ export const useStore = create<Store>()((set, get) => {
 
   /**
    * Make a Scenario current through `installScenario` and add the `ui` response:
-   * pruned ring overrides are written eagerly, a restored snapshot invalidates any
-   * open connect offer, and a replacement cancels every in-progress interaction.
+   * pruned ring overrides are written eagerly, edit/undo/redo reconcile entity-
+   * and model-referenced drafts against the installed scenario (and undo/redo
+   * drop any open connect offer), and a replacement cancels every interaction.
    */
   function install(op: ScenarioInstall) {
     const st = get()
@@ -696,13 +764,7 @@ export const useStore = create<Store>()((set, get) => {
     const nextUi =
       op.op === 'replace'
         ? { ...ui, ...CLEARED_DRAFT, measures: [], tool: 'select' as const, ringOverrides }
-        : op.op === 'edit'
-          ? ringOverrides === ui.ringOverrides
-            ? ui
-            : { ...ui, ringOverrides }
-          : ui.connectSuggestion || ringOverrides !== ui.ringOverrides
-            ? { ...ui, connectSuggestion: null, ringOverrides }
-            : ui
+        : reconcileUiForScenario(ui, rest.scenario, op.op, ringOverrides)
     set({ ...rest, ui: nextUi })
   }
 
@@ -871,29 +933,30 @@ export const useStore = create<Store>()((set, get) => {
         if (connectionId) {
           next = { ...next, connections: next.connections.filter((c) => c.id !== connectionId) }
         }
-        if (next !== s)
-          set((st) => ({
-            selection: EMPTY_SELECTION,
-            // Deleted endpoints invalidate any open connect offer.
-            ui: st.ui.connectSuggestion ? { ...st.ui, connectSuggestion: null } : st.ui,
-          }))
+        if (next !== s) set({ selection: EMPTY_SELECTION })
         return next
       })
     },
 
-    beginConnect: (fromId) => set((st) => ({ ui: { ...st.ui, connectFromId: fromId } })),
+    beginConnect: (fromId) =>
+      set((st) =>
+        st.scenario.entities.some((e) => e.id === fromId)
+          ? { ui: { ...st.ui, connectFromId: fromId } }
+          : st,
+      ),
 
     completeConnect: (toId) => {
-      const { ui } = get()
-      const fromId = ui.connectFromId
-      set((st) => ({ ui: { ...st.ui, connectFromId: null } }))
+      const fromId = get().ui.connectFromId
+      set((st) => (st.ui.connectFromId != null ? { ui: { ...st.ui, connectFromId: null } } : st))
       if (!fromId || fromId === toId) return
       mutate((s) => {
         if (s.connections.some((c) => c.fromId === fromId && c.toId === toId)) return s
         const from = s.entities.find((e) => e.id === fromId)
         const to = s.entities.find((e) => e.id === toId)
-        const fromSpec = from?.specId ? s.library.find((m) => m.id === from.specId) : undefined
-        const toSpec = to?.specId ? s.library.find((m) => m.id === to.specId) : undefined
+        // Stale clicks cannot commit a link whose endpoints are absent from this scenario.
+        if (!from || !to) return s
+        const fromSpec = from.specId ? s.library.find((m) => m.id === from.specId) : undefined
+        const toSpec = to.specId ? s.library.find((m) => m.id === to.specId) : undefined
         // A researched pairing types the link; anything else keeps the kind default.
         const verdict = fromSpec && toSpec ? evaluateIntegration(fromSpec, toSpec) : null
         const conn: Connection = verdict?.ok
@@ -911,7 +974,7 @@ export const useStore = create<Store>()((set, get) => {
               id: newId('con'),
               fromId,
               toId,
-              label: from && to ? defaultConnectionLabel(from.kind, to.kind) : '',
+              label: defaultConnectionLabel(from.kind, to.kind),
             }
         return { ...s, connections: [...s.connections, conn] }
       })
@@ -1121,18 +1184,23 @@ export const useStore = create<Store>()((set, get) => {
     },
 
     beginPath: (entityId) =>
-      set((st) => ({
-        ui: { ...st.ui, tool: 'path', pathEntityId: entityId, draftPoints: [] },
-      })),
+      set((st) =>
+        st.scenario.entities.some((e) => e.id === entityId)
+          ? { ui: { ...st.ui, tool: 'path', pathEntityId: entityId, draftPoints: [] } }
+          : st,
+      ),
 
     finishPath: () => {
-      const { ui, scenario } = get()
+      const { ui } = get()
       const entityId = ui.pathEntityId
-      const entity = scenario.entities.find((e) => e.id === entityId)
-      const points = entity ? [entity.pos, ...ui.draftPoints] : ui.draftPoints
+      const draftPoints = ui.draftPoints
       set((st) => ({ ui: { ...st.ui, draftPoints: [], pathEntityId: null, tool: 'select' } }))
-      if (!entityId || points.length < 2) return
+      if (!entityId) return
       mutate((s) => {
+        const entity = s.entities.find((e) => e.id === entityId)
+        if (!entity) return s
+        const points = [entity.pos, ...draftPoints]
+        if (points.length < 2) return s
         const path: FlightPath = {
           id: newId('pth'),
           entityId,
@@ -1145,23 +1213,26 @@ export const useStore = create<Store>()((set, get) => {
     },
 
     beginCap: (entityId) =>
-      set((st) => ({
-        ui: { ...st.ui, tool: 'cap', pathEntityId: entityId, draftPoints: [] },
-      })),
+      set((st) =>
+        st.scenario.entities.some((e) => e.id === entityId)
+          ? { ui: { ...st.ui, tool: 'cap', pathEntityId: entityId, draftPoints: [] } }
+          : st,
+      ),
 
     finishCap: (edge) => {
-      const { ui, scenario } = get()
+      const { ui } = get()
       const entityId = ui.pathEntityId
       const center = ui.draftPoints[0]
-      const entity = scenario.entities.find((e) => e.id === entityId)
       set((st) => ({ ui: { ...st.ui, draftPoints: [], pathEntityId: null, tool: 'select' } }))
-      if (!entityId || !center || !entity) return
+      if (!entityId || !center) return
       const cap: CapOrbit = {
         center,
         radiusM: capRadiusFrom(center, edge),
         laps: CAP_DEFAULT_LAPS,
       }
       mutate((s) => {
+        const entity = s.entities.find((e) => e.id === entityId)
+        if (!entity) return s
         const path: FlightPath = {
           id: newId('pth'),
           entityId,
@@ -1175,24 +1246,25 @@ export const useStore = create<Store>()((set, get) => {
     },
 
     updateCap: (pathId, patch) => {
-      const { scenario } = get()
-      const path = scenario.paths.find((p) => p.id === pathId)
-      const entity = path && scenario.entities.find((e) => e.id === path.entityId)
-      if (!path?.cap || !entity) return
-      const merged = { ...path.cap, ...patch }
-      // A cleared or partial input keeps the current value instead of a NaN orbit.
-      const radiusM = Number.isFinite(merged.radiusM) ? merged.radiusM : path.cap.radiusM
-      const laps = Number.isFinite(merged.laps) ? merged.laps : path.cap.laps
-      const cap: CapOrbit = {
-        ...merged,
-        radiusM: Math.max(CAP_MIN_RADIUS_M, radiusM),
-        laps: Math.max(1, Math.round(laps)),
-      }
-      const points = capPathPoints(entity.pos, cap, egressLineOf(scenario.boundaries, cap))
-      mutate((s) => ({
-        ...s,
-        paths: s.paths.map((p) => (p.id === pathId ? { ...p, cap, points } : p)),
-      }))
+      mutate((s) => {
+        const path = s.paths.find((p) => p.id === pathId)
+        const entity = path && s.entities.find((e) => e.id === path.entityId)
+        if (!path?.cap || !entity) return s
+        const merged = { ...path.cap, ...patch }
+        // A cleared or partial input keeps the current value instead of a NaN orbit.
+        const radiusM = Number.isFinite(merged.radiusM) ? merged.radiusM : path.cap.radiusM
+        const laps = Number.isFinite(merged.laps) ? merged.laps : path.cap.laps
+        const cap: CapOrbit = {
+          ...merged,
+          radiusM: Math.max(CAP_MIN_RADIUS_M, radiusM),
+          laps: Math.max(1, Math.round(laps)),
+        }
+        const points = capPathPoints(entity.pos, cap, egressLineOf(s.boundaries, cap))
+        return {
+          ...s,
+          paths: s.paths.map((p) => (p.id === pathId ? { ...p, cap, points } : p)),
+        }
+      })
     },
 
     cancelDraft: () =>

@@ -36,6 +36,7 @@ import {
   VIEW_KEY,
 } from '../io/storageKeys'
 import { ControlledWorker } from '../playback/controlledWorker'
+import { parseScenarioData } from '../io/persist'
 
 /** Supply a real retained result for clock tests; async worker ownership lives in store.trial.test. */
 function prepareReadyTrial() {
@@ -2240,5 +2241,227 @@ describe('board measurements', () => {
     st.addMeasureEnd({ point: { x: 50, y: 0 } })
     st.replaceScenario(emptyScenario())
     expect(useStore.getState().ui.measures).toHaveLength(0)
+  })
+})
+
+describe('draft reconciliation and commit integrity', () => {
+  beforeEach(reset)
+
+  it('deleting the source entity clears an armed connect draft and keeps the board loadable', () => {
+    const st = useStore.getState()
+    st.addEntityFromModel('lib-rps42', { x: 0, y: 0 })
+    st.addEntityFromModel('lib-faadc2', { x: 200, y: 0 })
+    const [radar, c2] = useStore.getState().scenario.entities
+    useStore.getState().setTool('connect')
+    useStore.getState().beginConnect(radar.id)
+    expect(useStore.getState().ui.connectFromId).toBe(radar.id)
+
+    useStore.getState().select({ entityIds: [radar.id] })
+    useStore.getState().deleteSelection()
+    expect(useStore.getState().ui.connectFromId).toBeNull()
+
+    const pastBefore = useStore.getState().past.length
+    useStore.getState().completeConnect(c2.id)
+    const after = useStore.getState()
+    expect(after.scenario.connections).toHaveLength(0)
+    expect(after.past).toHaveLength(pastBefore)
+    expect(() => parseScenarioData(structuredClone(after.scenario))).not.toThrow()
+  })
+
+  it('deleting the UAS clears an armed path draft and keeps the board loadable', () => {
+    const st = useStore.getState()
+    st.addEntityFromModel('lib-mugin5', { x: 0, y: 0 })
+    const uas = useStore.getState().scenario.entities[0]
+    useStore.getState().beginPath(uas.id)
+    useStore.getState().addDraftPoint({ x: 1000, y: 0 })
+    useStore.getState().addDraftPoint({ x: 2000, y: 500 })
+
+    useStore.getState().select({ entityIds: [uas.id] })
+    useStore.getState().deleteSelection()
+    expect(useStore.getState().ui).toMatchObject({
+      pathEntityId: null,
+      draftPoints: [],
+      tool: 'select',
+    })
+
+    const pastBefore = useStore.getState().past.length
+    useStore.getState().finishPath()
+    const after = useStore.getState()
+    expect(after.scenario.paths).toHaveLength(0)
+    expect(after.past).toHaveLength(pastBefore)
+    expect(() => parseScenarioData(structuredClone(after.scenario))).not.toThrow()
+  })
+
+  it('deleting the UAS clears an armed CAP draft and keeps the board loadable', () => {
+    const st = useStore.getState()
+    st.addEntityFromModel('lib-mugin5', { x: 0, y: 0 })
+    const uas = useStore.getState().scenario.entities[0]
+    useStore.getState().beginCap(uas.id)
+    useStore.getState().addDraftPoint({ x: 0, y: -3000 })
+
+    useStore.getState().select({ entityIds: [uas.id] })
+    useStore.getState().deleteSelection()
+    expect(useStore.getState().ui).toMatchObject({
+      pathEntityId: null,
+      draftPoints: [],
+      tool: 'select',
+    })
+
+    const pastBefore = useStore.getState().past.length
+    useStore.getState().finishCap({ x: 1500, y: -3000 })
+    const after = useStore.getState()
+    expect(after.scenario.paths).toHaveLength(0)
+    expect(after.past).toHaveLength(pastBefore)
+    expect(() => parseScenarioData(structuredClone(after.scenario))).not.toThrow()
+  })
+
+  it('undo that removes a draft source reconciles connect, path, raid, menu and measure drafts', () => {
+    // Connect draft invalidated by undo.
+    useStore.getState().addEntityFromModel('lib-rps42', { x: 0, y: 0 })
+    useStore.getState().addEntityFromModel('lib-faadc2', { x: 200, y: 0 })
+    const [radar, c2] = useStore.getState().scenario.entities
+    useStore.getState().setTool('connect')
+    useStore.getState().beginConnect(c2.id)
+    useStore.getState().undo()
+    expect(useStore.getState().ui.connectFromId).toBeNull()
+    useStore.getState().completeConnect(radar.id)
+    expect(useStore.getState().scenario.connections).toHaveLength(0)
+    expect(() => parseScenarioData(structuredClone(useStore.getState().scenario))).not.toThrow()
+
+    // Path draft invalidated by undo.
+    useStore.getState().addEntityFromModel('lib-mugin5', { x: 0, y: 0 })
+    const uas = useStore.getState().scenario.entities.find((e) => e.kind === 'uas')!
+    useStore.getState().beginPath(uas.id)
+    useStore.getState().addDraftPoint({ x: 500, y: 0 })
+    useStore.getState().addDraftPoint({ x: 1500, y: 0 })
+    useStore.getState().undo()
+    expect(useStore.getState().ui).toMatchObject({
+      pathEntityId: null,
+      draftPoints: [],
+      tool: 'select',
+    })
+    useStore.getState().finishPath()
+    expect(useStore.getState().scenario.paths).toHaveLength(0)
+    expect(() => parseScenarioData(structuredClone(useStore.getState().scenario))).not.toThrow()
+
+    // RaidDraft target and platform, contextMenu, and entity measureFrom invalidated by undo/delete.
+    const assetModel = useStore.getState().scenario.library.find((m) => m.kind === 'asset')!
+    useStore.getState().addEntityFromModel(assetModel.id, { x: 0, y: 0 })
+    const asset = useStore.getState().scenario.entities.find((e) => e.kind === 'asset')!
+    useStore.getState().armRaidDraft('RUS-LR-01')
+    expect(useStore.getState().ui.raidDraft?.targetEntityId).toBe(asset.id)
+    useStore.getState().openContextMenu({ x: 10, y: 10 }, { x: 0, y: 0 }, asset.id)
+    useStore.getState().addMeasureEnd({ entityId: asset.id })
+    useStore.getState().undo()
+    expect(useStore.getState().ui.raidDraft?.targetEntityId).toBeNull()
+    expect(useStore.getState().ui.contextMenu).toBeNull()
+    expect(useStore.getState().ui.measureFrom).toBeNull()
+
+    const platformId = useStore.getState().ui.raidDraft?.platformSpecId
+    expect(platformId).toBeTruthy()
+    useStore.getState().deleteModel(platformId!)
+    expect(useStore.getState().ui.raidDraft?.platformSpecId).toBeNull()
+  })
+
+  it('stale-render clicks and stale draft ids end the gesture without writing invalid records', () => {
+    const st = useStore.getState()
+    st.addEntityFromModel('lib-rps42', { x: 0, y: 0 })
+    const [radar] = useStore.getState().scenario.entities
+
+    // Missing entity on begin actions is a no-op.
+    useStore.getState().beginConnect('ent-missing')
+    expect(useStore.getState().ui.connectFromId).toBeNull()
+    useStore.getState().beginPath('ent-missing')
+    expect(useStore.getState().ui.pathEntityId).toBeNull()
+    expect(useStore.getState().ui.tool).toBe('select')
+    useStore.getState().beginCap('ent-missing')
+    expect(useStore.getState().ui.pathEntityId).toBeNull()
+    expect(useStore.getState().ui.tool).toBe('select')
+
+    // Missing destination on completeConnect ends the gesture cleanly.
+    useStore.getState().beginConnect(radar.id)
+    const pastBeforeConnect = useStore.getState().past.length
+    useStore.getState().completeConnect('ent-missing')
+    expect(useStore.getState().ui.connectFromId).toBeNull()
+    expect(useStore.getState().scenario.connections).toHaveLength(0)
+    expect(useStore.getState().past).toHaveLength(pastBeforeConnect)
+
+    // Forced stale connectFromId / pathEntityId cannot write invalid records at commit.
+    useStore.setState((cur) => ({ ui: { ...cur.ui, connectFromId: 'ent-gone' } }))
+    useStore.getState().completeConnect(radar.id)
+    expect(useStore.getState().ui.connectFromId).toBeNull()
+    expect(useStore.getState().scenario.connections).toHaveLength(0)
+
+    useStore.setState((cur) => ({
+      ui: {
+        ...cur.ui,
+        tool: 'path',
+        pathEntityId: 'ent-gone',
+        draftPoints: [
+          { x: 0, y: 0 },
+          { x: 500, y: 0 },
+        ],
+      },
+    }))
+    useStore.getState().finishPath()
+    expect(useStore.getState().ui).toMatchObject({
+      pathEntityId: null,
+      draftPoints: [],
+      tool: 'select',
+    })
+    expect(useStore.getState().scenario.paths).toHaveLength(0)
+    expect(() => parseScenarioData(structuredClone(useStore.getState().scenario))).not.toThrow()
+  })
+
+  it('an unrelated edit leaves active connect, path, CAP, and raid drafts intact and committable', () => {
+    const st = useStore.getState()
+    st.addEntityFromModel('lib-rps42', { x: 0, y: 0 })
+    st.addEntityFromModel('lib-faadc2', { x: 200, y: 0 })
+    st.addEntityFromModel('lib-mugin5', { x: -1000, y: 0 })
+    const [radar, c2, uas] = useStore.getState().scenario.entities
+
+    // Connect draft survives an unrelated scenario rename and commits validly.
+    useStore.getState().setTool('connect')
+    useStore.getState().beginConnect(radar.id)
+    useStore.getState().setScenarioName('Renamed during connect')
+    expect(useStore.getState().ui.connectFromId).toBe(radar.id)
+    useStore.getState().completeConnect(c2.id)
+    expect(useStore.getState().scenario.connections).toHaveLength(1)
+    expect(() => parseScenarioData(structuredClone(useStore.getState().scenario))).not.toThrow()
+
+    // Path draft survives an unrelated entity move and commits validly from the UAS's position.
+    useStore.getState().beginPath(uas.id)
+    useStore.getState().addDraftPoint({ x: 500, y: 0 })
+    useStore.getState().moveEntity(radar.id, { x: 100, y: 100 })
+    expect(useStore.getState().ui).toMatchObject({
+      tool: 'path',
+      pathEntityId: uas.id,
+      draftPoints: [{ x: 500, y: 0 }],
+    })
+    useStore.getState().finishPath()
+    expect(useStore.getState().scenario.paths).toHaveLength(1)
+    expect(useStore.getState().scenario.paths[0].points).toEqual([
+      { x: -1000, y: 0 },
+      { x: 500, y: 0 },
+    ])
+    expect(() => parseScenarioData(structuredClone(useStore.getState().scenario))).not.toThrow()
+
+    // Moving the UAS itself keeps the path draft intact and commits from the updated position.
+    useStore.getState().beginPath(uas.id)
+    useStore.getState().addDraftPoint({ x: 2000, y: 0 })
+    useStore.getState().moveEntity(uas.id, { x: -500, y: 0 })
+    useStore.getState().finishPath()
+    expect(useStore.getState().scenario.paths[0].points).toEqual([
+      { x: -500, y: 0 },
+      { x: 2000, y: 0 },
+    ])
+    expect(() => parseScenarioData(structuredClone(useStore.getState().scenario))).not.toThrow()
+
+    // Undo still reverts the path cleanly.
+    useStore.getState().undo()
+    expect(useStore.getState().scenario.paths[0].points).toEqual([
+      { x: -1000, y: 0 },
+      { x: 500, y: 0 },
+    ])
   })
 })

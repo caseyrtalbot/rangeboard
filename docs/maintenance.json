@@ -53,18 +53,18 @@
       "inputs": [
         "src/"
       ],
-      "sha256": "a7219ac762152ca4080192ca9987ad6f9260797a27a98862071036be3ff3807e",
-      "reviewedAt": "2026-11-16",
-      "note": "Rebase of phase lines and CAP egress onto the Measure tool and symbology primer: both features' text is present and the merged sections are consistent."
+      "sha256": "623f3057ea0778d684991d4f02c92e9883d554b33ec900601897c1dbde8f217e",
+      "reviewedAt": "2026-11-30",
+      "note": "Row 1: store-only draft reconciliation and commit-time entity validation; no user-facing workflow change in the guide."
     },
     {
       "document": "docs/ENGINEERING_REFERENCE.md",
       "inputs": [
         "src/"
       ],
-      "sha256": "35d6c03564462627b2de416d9f9cb987c1b0c0f1f9a4c41d3072116201d45cff",
-      "reviewedAt": "2026-11-16",
-      "note": "Rebase of phase lines and CAP egress onto the Measure tool and symbology primer: both features' text is present and the merged sections are consistent."
+      "sha256": "2429f0b56a72497264afaab2ec3f791b016c1e6bc1370555e6efbeca760645ca",
+      "reviewedAt": "2026-11-30",
+      "note": "Row 1: reconcile UI drafts on scenario install and resolve connect/path/CAP entities in the installed scenario at commit."
     },
     {
       "document": "docs/VERIFICATION.md",
