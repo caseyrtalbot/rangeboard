@@ -38,11 +38,15 @@ class RangeWorker {
   static holdFinish = false
   /** When set, posting `finish-summary` throws, as a failed transfer would. */
   static throwFinishPost = false
+  /** When set on a worker, posting `cancel` throws this message. */
+  throwCancelPost: string | null = null
   heldFinish: FinishSummaryRequest | null = null
   postMessage = vi.fn((request: unknown) => {
     const m = request as { type: string }
-    if (m.type === 'cancel') this.cancelled = true
-    else if (m.type === 'finish-summary') {
+    if (m.type === 'cancel') {
+      if (this.throwCancelPost != null) throw new Error(this.throwCancelPost)
+      this.cancelled = true
+    } else if (m.type === 'finish-summary') {
       const req = request as FinishSummaryRequest
       if (RangeWorker.throwFinishPost) throw new Error('DataCloneError')
       if (RangeWorker.holdFinish) {
@@ -599,6 +603,151 @@ describe('worker pool', () => {
     ).toBe(true)
     expect(RangeWorker.instances).toHaveLength(3)
     expect(RangeWorker.instances[2].terminated).toBe(false)
+  })
+
+  it('a cancel post that throws terminates every worker, emits one error and allows a fresh run', () => {
+    vi.useFakeTimers()
+    const scenario = base({ replicates: 40, targetHalfWidth: null, uncertainty: 'aleatory' })
+    const pooled = run(scenario, 3)
+    const workers = [...RangeWorker.instances]
+    expect(workers).toHaveLength(3)
+    const queued = workers.map((w) => ({ onmessage: w.onmessage!, onerror: w.onerror! }))
+    workers[1].throwCancelPost = 'Cancel channel closed'
+
+    expect(pooled.pool.cancel(pooled.runId)).toBe(true)
+    expect(pooled.messages).toEqual([
+      { type: 'error', runId: pooled.runId, message: 'Cancel channel closed' },
+    ])
+    expect(pooled.polls).toHaveLength(0)
+    // Worker 0 received cancel, worker 1 threw, worker 2 was not reached: all 3 are released.
+    expect(workers[0].cancelled).toBe(true)
+    expect(workers[2].cancelled).toBe(false)
+    for (const w of workers) {
+      expect(w.terminated).toBe(true)
+      expect(w.onmessage).toBeNull()
+      expect(w.onerror).toBeNull()
+      expect(w.onmessageerror).toBeNull()
+    }
+
+    // Late replies from any worker and the grace window produce no second message or summary worker.
+    for (const h of queued) {
+      h.onmessage({ data: { type: 'range-error', runId: pooled.runId, message: 'late' } })
+      h.onmessage({
+        data: {
+          type: 'range-done',
+          runId: pooled.runId,
+          partial: { indices: [0], retained: 0 },
+        },
+      })
+      h.onerror({ message: 'late error' })
+    }
+    vi.advanceTimersByTime(CANCEL_GRACE_MS + 1)
+    expect(pooled.messages).toHaveLength(1)
+    expect(RangeWorker.instances).toHaveLength(3)
+    expect(pooled.pool.cancel(pooled.runId)).toBe(false)
+
+    // A fresh run on the same pool completes normally.
+    const nextMessages: McWorkerMessage[] = []
+    expect(
+      pooled.pool.start(
+        scenario,
+        'fresh',
+        (m) => nextMessages.push(m),
+        () => {},
+      ),
+    ).toBe(true)
+    RangeWorker.drain()
+    const done = nextMessages.at(-1)
+    expect(done?.type).toBe('done')
+    if (done?.type === 'done') expect(done.summary.stopped).toEqual({ rule: 'replicates', at: 40 })
+  })
+
+  it('a cancel post that throws during a budget stop fails cleanly without double-finishing', () => {
+    vi.useFakeTimers()
+    const scenario = base({ replicates: 40, targetHalfWidth: null, uncertainty: 'aleatory' })
+    const need = summaryNumbers(scenario)
+    const pooled = run(scenario, 3, 'budget-cancel-throw', {
+      retainedNumbers: need + 1,
+      timeMs: Infinity,
+    })
+    const workers = [...RangeWorker.instances]
+    const queued = workers.map((w) => ({ onmessage: w.onmessage!, onerror: w.onerror! }))
+    workers[2].throwCancelPost = 'Budget cancel failed'
+
+    expect(workers[0].step()).toBe(true)
+    const errors = pooled.messages.filter((m) => m.type === 'error')
+    expect(errors).toEqual([
+      { type: 'error', runId: 'budget-cancel-throw', message: 'Budget cancel failed' },
+    ])
+    expect(pooled.messages.some((m) => m.type === 'done')).toBe(false)
+    expect(workers[1].cancelled).toBe(true)
+    for (const w of workers) {
+      expect(w.terminated).toBe(true)
+      expect(w.onmessage).toBeNull()
+      expect(w.onerror).toBeNull()
+      expect(w.onmessageerror).toBeNull()
+    }
+    // No summary worker was spawned.
+    expect(RangeWorker.instances).toHaveLength(3)
+    expect(pooled.pool.cancel('budget-cancel-throw')).toBe(false)
+
+    for (const h of queued) {
+      h.onmessage({ data: { type: 'range-error', runId: 'budget-cancel-throw', message: 'late' } })
+      h.onerror({ message: 'late error' })
+    }
+    vi.advanceTimersByTime(CANCEL_GRACE_MS + 1)
+    expect(pooled.messages.filter((m) => m.type === 'error')).toHaveLength(1)
+    expect(pooled.messages.some((m) => m.type === 'done')).toBe(false)
+
+    const nextMessages: McWorkerMessage[] = []
+    expect(
+      pooled.pool.start(
+        scenario,
+        'after-budget-error',
+        (m) => nextMessages.push(m),
+        () => {},
+      ),
+    ).toBe(true)
+    RangeWorker.drain()
+    expect(nextMessages.at(-1)?.type).toBe('done')
+  })
+
+  it('a cancel post that throws during a half-width stop fails cleanly without double-finishing', () => {
+    vi.useFakeTimers()
+    const scenario = base({
+      replicates: 60,
+      targetHalfWidth: 0.2,
+      stopFloor: 10,
+      stopCap: 60,
+      uncertainty: 'aleatory',
+    })
+    const pooled = run(scenario, 3, 'hw-cancel-throw')
+    const workers = [...RangeWorker.instances]
+    // Workers 0 and 1 complete [0..4) and [4..8) and take [12..16) and [16..20).
+    expect(workers[0].step()).toBe(true)
+    expect(workers[1].step()).toBe(true)
+    workers[1].throwCancelPost = 'Half-width cancel failed'
+    // Worker 2 completes [8..12), bringing the prefix to 12 >= stopFloor and tripping halfWidth.
+    expect(workers[2].step()).toBe(true)
+
+    const errors = pooled.messages.filter((m) => m.type === 'error')
+    expect(errors).toEqual([
+      { type: 'error', runId: 'hw-cancel-throw', message: 'Half-width cancel failed' },
+    ])
+    expect(pooled.messages.some((m) => m.type === 'done')).toBe(false)
+    expect(workers[0].cancelled).toBe(true)
+    for (const w of workers) {
+      expect(w.terminated).toBe(true)
+      expect(w.onmessage).toBeNull()
+      expect(w.onerror).toBeNull()
+      expect(w.onmessageerror).toBeNull()
+    }
+    expect(RangeWorker.instances).toHaveLength(3)
+    expect(pooled.pool.cancel('hw-cancel-throw')).toBe(false)
+
+    vi.advanceTimersByTime(CANCEL_GRACE_MS + 1)
+    expect(pooled.messages.filter((m) => m.type === 'error')).toHaveLength(1)
+    expect(pooled.messages.some((m) => m.type === 'done')).toBe(false)
   })
 })
 

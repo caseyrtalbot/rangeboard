@@ -36,9 +36,10 @@ export interface WorkerSlot {
   start: <M>(protocol: SlotProtocol<M>) => boolean
   /**
    * Post `message` to the live worker and give it CANCEL_GRACE_MS to answer
-   * with its own terminal message. A worker still silent after that is
-   * terminated and reports CANCEL_TIMEOUT_MESSAGE. Returns false with nothing
-   * live or a cancel already in flight.
+   * with its own terminal message. A worker that has not answered after that is
+   * terminated and reports CANCEL_TIMEOUT_MESSAGE. A synchronous post failure
+   * releases the worker and reports one terminal error immediately. Returns
+   * false with nothing live or a cancel already in flight.
    */
   cancel: (message: unknown) => boolean
   /** Terminate now. Callbacks the worker already queued are dropped by exact ownership. */
@@ -106,7 +107,14 @@ export function createWorkerSlot(): WorkerSlot {
   const cancel = (message: unknown): boolean => {
     const live = current
     if (live == null || live.grace != null) return false
-    live.worker.postMessage(message)
+    try {
+      live.worker.postMessage(message)
+    } catch (error) {
+      // Release first: a terminal callback may synchronously start the next request.
+      release(live)
+      live.protocol.onMessage(live.protocol.errorOf(messageOf(error)))
+      return true
+    }
     live.grace = setTimeout(() => {
       if (current !== live) return
       release(live)

@@ -135,12 +135,14 @@ export interface WorkerPool {
   ) => boolean
   /**
    * Ask every worker holding a chunk to stop at its next checkpoint and give
-   * the pool CANCEL_GRACE_MS to answer; a worker still silent then is
+   * the pool CANCEL_GRACE_MS to answer; a worker that has not answered then is
    * terminated. The run then finishes on the contiguous prefix with
-   * `stopped.rule` 'cancelled'. Returns false with no live run, while an
-   * ending is already set, after finish has released the run for the summary
-   * worker, or for a `runId` that is not the live one. The last progress has
-   * `stopping` set in those waits, so the Run button does not stay on Stop.
+   * `stopped.rule` 'cancelled'. A synchronous cancel post failure terminates
+   * every worker and reports one terminal error immediately. Returns false
+   * with no live run, while an ending is already set, after finish has
+   * released the run for the summary worker, or for a `runId` that is not the
+   * live one. The last progress has `stopping` set in those waits, so the Run
+   * button does not stay on Stop.
    */
   cancel: (runId?: string) => boolean
   /** Terminate every worker now. Callbacks already queued are dropped by exact ownership. */
@@ -277,10 +279,18 @@ export function createWorkerPool(options: PoolOptions = {}): WorkerPool {
   const beginEnding = (run: Run, rule: StopRule): void => {
     run.ending = rule
     for (const w of run.workers) {
-      if (w.busy) w.worker.postMessage({ type: 'cancel', runId: run.id })
+      if (!w.busy) continue
+      try {
+        w.worker.postMessage({ type: 'cancel', runId: run.id })
+      } catch (error) {
+        fail(run, messageOf(error))
+        return
+      }
     }
     // Nothing landed and nothing left in flight fails in the same turn.
     if (prefixLength(run.parts) > 0 || run.workers.some((w) => w.busy)) report(run)
+    // A progress callback may have replaced or disposed the run.
+    if (current !== run || run.over) return
     run.grace = setTimeout(() => {
       if (current !== run || run.over) return
       finish(run, rule)
@@ -407,11 +417,13 @@ export function createWorkerPool(options: PoolOptions = {}): WorkerPool {
       const ends = prefixLeakerEnds(run.parts, sampleCount(run.scenario))
       if (ends != null && halfWidthOnEnds(run.scenario, ends.ends, ends.ships)) {
         beginEnding(run, 'halfWidth')
+        if (run.over) return
       } else if (
         retained >= budget.retainedNumbers ||
         performance.now() - run.t0 >= budget.timeMs
       ) {
         beginEnding(run, 'budget')
+        if (run.over) return
       } else {
         handOut(run, w)
         if (run.over) return
@@ -515,6 +527,7 @@ export function createWorkerPool(options: PoolOptions = {}): WorkerPool {
     if (run == null || run.over || run.ending != null) return false
     if (runId != null && runId !== run.id) return false
     beginEnding(run, 'cancelled')
+    if (run.over) return true
     if (idle(run)) finish(run, 'cancelled')
     return true
   }

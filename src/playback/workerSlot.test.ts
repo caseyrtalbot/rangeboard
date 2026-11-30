@@ -126,6 +126,43 @@ describe('worker slot', () => {
     },
   )
 
+  it('a cancel post that throws terminates the worker, emits one terminal error and allows a fresh start', () => {
+    vi.useFakeTimers()
+    const slot = createWorkerSlot()
+    const first = protocol('a')
+    expect(slot.start(first.spec)).toBe(true)
+    const worker = ControlledWorker.latest()
+    const queuedMessage = worker.onmessage!
+    const queuedError = worker.onerror!
+    worker.postMessage.mockImplementationOnce(() => {
+      throw new Error('Cancel channel closed')
+    })
+
+    expect(slot.cancel({ type: 'cancel', id: 'a' })).toBe(true)
+    expect(first.onMessage).toHaveBeenCalledExactlyOnceWith({
+      type: 'error',
+      id: 'a',
+      text: 'Cancel channel closed',
+    })
+    expect(worker.terminated).toBe(true)
+    expect(worker.onmessage).toBeNull()
+    expect(worker.onerror).toBeNull()
+    expect(worker.onmessageerror).toBeNull()
+
+    // Late replies and the grace window produce no second message.
+    queuedMessage({ data: { type: 'done', id: 'a' } })
+    queuedError({ message: 'late error' })
+    vi.advanceTimersByTime(CANCEL_GRACE_MS + 1)
+    expect(first.onMessage).toHaveBeenCalledOnce()
+    expect(slot.cancel({ type: 'cancel', id: 'a' })).toBe(false)
+
+    // A fresh request on the same slot runs and completes normally.
+    const fresh = protocol('b')
+    expect(slot.start(fresh.spec)).toBe(true)
+    ControlledWorker.latest().send({ type: 'done', id: 'b' })
+    expect(fresh.onMessage).toHaveBeenCalledExactlyOnceWith({ type: 'done', id: 'b' })
+  })
+
   it('returns false without a Worker and starts nothing', () => {
     const slot = createWorkerSlot()
     const first = protocol('a')

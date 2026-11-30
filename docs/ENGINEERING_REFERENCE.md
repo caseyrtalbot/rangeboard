@@ -194,8 +194,9 @@ Breaking one of these breaks the app.
   worker instance (a replaced or disposed worker's queued callbacks are dropped by exact
   ownership), turns a synchronous construction or post failure into one terminal error in
   the protocol's own shape, and releases the worker on a terminal message before delivering
-  it. `cancel` posts the protocol's stop request and terminates a worker silent for
-  `CANCEL_GRACE_MS`. `mcClient.ts` (a worker pool for replicates, `workerPool.ts`, and one slot for
+  it. `cancel` posts the protocol's stop request, terminates a worker silent for
+  `CANCEL_GRACE_MS`, and turns a synchronous cancel-post failure into immediate worker
+  release plus one terminal error. `mcClient.ts` (a worker pool for replicates, `workerPool.ts`, and one slot for
   sensitivity shared with the sweep, Morris and Sobol) and
   `trialClient.ts` (one slot) and `optimize/client.ts` (one slot for the placement
   optimizer, `startOptimize` and `cancelOptimize`) are protocol adapters over it: they own the worker URL,
@@ -251,7 +252,9 @@ Breaking one of these breaks the app.
   at start, and the run ends with rule 'budget' once the landed `retained` count or the
   wall time reaches it. A worker still silent after `CANCEL_GRACE_MS` is terminated and
   the run finishes on the contiguous prefix under the rule that began the ending; it fails
-  only when no replicate landed. The result lives in the
+  only when no replicate landed. If posting `cancel` throws during either a user cancel or
+  an automatic `halfWidth`/`budget` stop, `beginEnding` terminates and detaches every
+  worker and emits one terminal error immediately without finishing. The result lives in the
   `mc` slice: view state, never persisted, never in `past`. `resetRun` and `replaceScenario`
   clear it; edits, undo and redo use `analysisBasisSignature` to mark mismatched results
   stale, and each run keeps the override list it applied (`AnalysisRunState.overrides`,
@@ -440,7 +443,8 @@ Breaking one of these breaks the app.
   The store action `cancelMonteCarlo` posts the request through `requestPooledCancel` to the
   pool (`workerPool.ts`), and `cancelSensitivityRun` posts it through
   `requestSensitivityCancel` to the sensitivity slot (`workerSlot.ts`); each terminates a
-  worker silent for `CANCEL_GRACE_MS`. Measurements:
+  worker silent for `CANCEL_GRACE_MS` or releases all live workers with one terminal error
+  when posting `cancel` throws. Measurements:
   `docs/field-te/evidence/rf31-budget-2026-09-05/`.
 - **Real-mode statistics:** under `uncertainty: 'total'` and `sampling: 'lhs'`
   replicate i draws each uncertain field from stratum `perm(i)` of N strata, N the loop end
