@@ -41,7 +41,7 @@ No explicit pulse integration, clutter, Doppler filters, aspect/frequency-depend
 ## E2 study, 2026-09-05
 
 Source tree `5799d1a`, no engine source changed. Probe and printed results:
-[evidence/e2-radar-2026-09-05](../evidence/e2-radar-2026-09-05/) (`e2radar.study.test.ts.txt`,
+`docs/field-te/evidence/e2-radar-2026-09-05/` in Git history (`e2radar.study.test.ts.txt`,
 `results.json`). Independent numerics in the probe: the nonfluctuating single-pulse Pd as the
 Marcum Q by quadrature of the Rician density (scaled Bessel I0, asymptotic above z 30); the
 Swerling 3 single-pulse Pd as that Marcum Q averaged over the 4-dof chi-square target; the

@@ -6,18 +6,18 @@
         "package.json",
         "package-lock.json"
       ],
-      "sha256": "f01afdc9e8416df005bce1cc39d308e1cfa36e0f856b2662d99d07dee3e0fe36",
-      "reviewedAt": "2026-10-21",
-      "note": "Dependabot bump of four npm packages in package.json and the lock (origin a5017ce); the guide names no package versions and its text stands."
+      "sha256": "9ebf9ade234b544c6eeb1d6ddc082a5078a4f70c68460e3c4519365289317e9b",
+      "reviewedAt": "2026-12-01",
+      "note": "Doc hygiene: removed retired Q1-Q3 plan reference (T&E Ops greenfield) and noted IndexedDB alongside localStorage."
     },
     {
       "document": "CLAUDE.md",
       "inputs": [
         "AGENTS.md"
       ],
-      "sha256": "8f2f39260ef015a8d52637d8963ff0b0467b6740a094501f242a123ef49ca369",
-      "reviewedAt": "2026-10-02",
-      "note": "AGENTS.md workspace fact changed for the plan cleanup; CLAUDE.md still only points to AGENTS.md."
+      "sha256": "d471175587c22e7b7ff29d391c4d0ec91b7ee53eb114ebca39a974d67c4d8fd6",
+      "reviewedAt": "2026-12-01",
+      "note": "Doc hygiene: AGENTS.md updated for retired plan cleanup; CLAUDE.md still only redirects to AGENTS.md."
     },
     {
       "document": "CONTEXT.md",
@@ -37,34 +37,34 @@
         "src/main.tsx",
         "package-lock.json"
       ],
-      "sha256": "f923f5358dfb1c8423f869295bc8a79155e73c2a3d40fde342b55e1a4479eded",
-      "reviewedAt": "2026-11-30",
-      "note": "Row 2: App.tsx clears armed placement on any boardPhase change; README names no phase gesture details and its text stands."
+      "sha256": "7995b70ffa3e6d289c4092cf427bcadb0bfbf8cccf8f98cf25bdde5fb222c063",
+      "reviewedAt": "2026-12-01",
+      "note": "Doc hygiene: removed stale T&E module reference and noted IndexedDB alongside localStorage."
     },
     {
       "document": "docs/README.md",
       "inputs": [],
-      "sha256": "790123ec688048592cd661fa3e4148088e9e3def8bc29204d7fecdc24b9df983",
-      "reviewedAt": "2026-10-21",
-      "note": "Symbology primer refactor: the evidence list gains the 2026-10-21 symbology browser check README; no other index entry changed."
+      "sha256": "5b770f5453fce9ced8479156a458d559a19e1ea9c2b1f5a0b1da4c9a36d10e34",
+      "reviewedAt": "2026-12-01",
+      "note": "Doc hygiene: rebuilt canonical index across 11 current references, 11 model-evidence dossiers, and 23 domain-truth files after pruning old plans, _BRIEF.md, and completed build-gate evidence."
     },
     {
       "document": "docs/PROJECT_GUIDE.md",
       "inputs": [
         "src/"
       ],
-      "sha256": "3a34b451b0ddc4925981fcb4b5266d95a63dbb7c19a324b68f9a7cc6147480bd",
+      "sha256": "553ab506b18019e4a4bb079f7d9b8c7c6f57711aabb7bf52f9bf54a24f59ee6a",
       "reviewedAt": "2026-12-01",
-      "note": "Row 5 Pass 5B: labeled TestCard run logs as compatibility storage distinct from IndexedDB saved runs; confirmed Prepare-only draft cancellation and phase-aware Validity button text."
+      "note": "Doc hygiene: replaced historical Phase 3 fallback wording with current-state physical-model description."
     },
     {
       "document": "docs/ENGINEERING_REFERENCE.md",
       "inputs": [
         "src/"
       ],
-      "sha256": "e52d76e3efc0433225a501223770d93f74bfed5f506b052936887d96c6687b3b",
+      "sha256": "b2fe9848946ca364fd32d29bca6b1b8a9522fdb2158853e4e6289529645d60e7",
       "reviewedAt": "2026-12-01",
-      "note": "Row 5 Pass 5B: removed NoteInfo reference, updated Escape precedence from interactionRouter.test.ts without retired Layout surface, and distinguished compatibility TestCard.runs (RunLogEntry) from IndexedDB runStore.ts."
+      "note": "Doc hygiene: removed stale dated evidence links, slice labels, and historical phase phrasing while keeping all architectural invariants, equations, and standards intact."
     },
     {
       "document": "docs/VERIFICATION.md",
@@ -79,9 +79,9 @@
         ".nvmrc",
         "package-lock.json"
       ],
-      "sha256": "a0affa98dd5e13523f6932dc8790ababb2e199df8383b66ae72fb83916be70f2",
-      "reviewedAt": "2026-11-16",
-      "note": "Rebase of phase lines and CAP egress onto the Measure tool and symbology primer: both features' text is present and the merged sections are consistent."
+      "sha256": "2b2165a075ef5f74f9f3148a76c534d8655da3d7e728c1bcceaf18fc55cd9371",
+      "reviewedAt": "2026-12-01",
+      "note": "Doc hygiene: reorganized tests by subsystem, removed historical phase chronology and links to pruned build-gate scripts, and aligned commands and browser checks with current code."
     },
     {
       "document": "docs/WORKFLOW.md",
@@ -98,23 +98,16 @@
         ".nvmrc",
         "package-lock.json"
       ],
-      "sha256": "ac7af11e4342ad028d56749ecc540017d0bd9bb38811ed3327401b214837684c",
-      "reviewedAt": "2026-10-21",
-      "note": "Dependabot bump of four npm packages in package.json and the lock (origin a5017ce); the workflow guide names no package versions, so its text stands."
+      "sha256": "0dbe28ea8220db3814f201e48e66d5471cb161503897a3e73498b386b83afa1c",
+      "reviewedAt": "2026-12-01",
+      "note": "Doc hygiene: tightened bounded-change workflow, doc maintenance table, and handoff rules for current repo layout."
     },
     {
       "document": "docs/HANDOFF.md",
       "inputs": [],
-      "sha256": "d3d73b5aa4abdaecf2878bbea8cdb7ec4a5e507d9a4400f4282f166e157b8c94",
+      "sha256": "4d6431fd922bb1ba9ce24e83ddbdd3568e85eaed0b8aed3b128740979eb76a7e",
       "reviewedAt": "2026-12-01",
-      "note": "Row 5 Pass 5B: removed closed follow-up bullets for StatusBar validity, NoteInfo, and applyConnectSuggestion, plus stale NoteInfo landmine mention."
-    },
-    {
-      "document": "docs/code-quality/Plan.md",
-      "inputs": [],
-      "sha256": "0d9938d855d6f42cda86cf2fc760c97ec181ea1c371384ddddc609b0db817807",
-      "reviewedAt": "2026-09-29",
-      "note": "New frozen queue for the three code-quality refactor follow-ups (Q1 slot removal, Q2 card actions, Q3 sorted-index helper), authored against 418a893 from three read-only surveys; the user confirmed D2 on 2026-09-29"
+      "note": "Doc hygiene: rewrote handoff from 591 to ~105 lines; retired Q2/Q3 queue, purged stale Oct-02 nits and duplicate invariants, retained verified open items (including check:bundle preload split) and non-obvious landmines."
     },
     {
       "document": "docs/design/DESIGN_SYSTEM.md",
@@ -124,9 +117,9 @@
         "src/charts/",
         "src/canvas/layers/footprintStyle.ts"
       ],
-      "sha256": "03bd31bf8203d597d0a72512e55e24d73c9c1f0a4d2972a12bd7d2bb2b8db71d",
+      "sha256": "5d587abbbcfb847ede436d580387d4f6d471ed1b19415f15dc4868b8deb9a6cc",
       "reviewedAt": "2026-12-01",
-      "note": "Row 5 Pass 5B: removed unused .frag-head and .frag-head > h3 rules from src/index.css; design system names no such selector and its text stands."
+      "note": "Doc hygiene: removed pruned evidence references and aligned status-bar Validity copy with current phase-aware behavior."
     }
   ],
   "historical": [

@@ -118,7 +118,7 @@ map onto them.
 | `--surface-raised` | `#202121` | floating surfaces only (`.surface-float`) |
 | `--rule` | `#2a2c2b` | row separators; also `--border-subtle`, `--border-default`, `--surface-hover` |
 | `--rule-strong` | `#454846` | section separators, control borders (`--border-control`), floating edges |
-| `--text-primary` | `#ebe9e3` | values, titles; 14.4:1 on panel, measured 2026-09-05 |
+| `--text-primary` | `#ebe9e3` | values, titles; 14.4:1 on panel |
 | `--text-secondary` | `#a9a9a3` | body, meta; 7.4:1 |
 | `--text-tertiary` | `#8c8e88` | labels at 12 px weight 500; 5.27:1 on panel, 4.87:1 on raised |
 | `--text-disabled` | `#6c6f69` | disabled controls; 3.42:1 on panel, 3.16:1 on raised |
@@ -159,9 +159,7 @@ paper panel), EW `#227f8c` (3.9:1 on the paper board), limit
 palette onto the semantic tokens: `:root[data-theme='light']` for the manual switch and
 `@media (prefers-color-scheme: light)` for the OS setting, with `data-theme='dark'` as the
 override. The switch is a `Seg` in Board View controls (`system`, `dark`, `light`); the choice is
-the `theme` field of the saved view record. Channel colours are the same in both themes;
-the contrast findings for them on paper are in
-`../field-te/evidence/design-step4-2026-09-05/findings.json`.
+the `theme` field of the saved view record. Channel colours are the same in both themes.
 
 ## 3. Type
 
@@ -217,8 +215,9 @@ window. The run status and the status chips live in the status bar, not the top 
 
 The status bar is the last row of the board column: 24 px, `--surface-sunken`, 11 px
 mono. It carries, left to right, the run id, the run phase, `T+m:ss / m:ss`, the seed and
-`MC n / N`, a grow cell, then the ROE chip, the display units and `Validity n`. The count
-takes a `LIMITS` tag in `--status-limit` when a finding exists. Below 1440 px the units
+`MC n / N`, a grow cell, then the ROE chip, the display units and `Validity n` (`Validity —`
+when Analyze has no completed trial). The count takes a `LIMITS` tag in `--status-limit`
+when a finding exists. Below 1440 px the units
 cell drops, below 1280 px MC, and below 1152 px seed; the run id, phase, clock, ROE and
 validity cells never drop. The transport sits above it in Execute and Analyze only: 28 px,
 `.mini` controls. It holds play or pause (Replay and Retry are icon-only 24 px buttons
@@ -417,8 +416,7 @@ Right panel layout rules:
   theme darkens the kind, EW, DE, ghost, CPA and quiet inks in their own hue, each to the
   lightest value that meets these floors, found by a search. Each ink
   clears 3:1 on the panel, on the selected ground and at 0.75 opacity in both themes, and
-  a duration on a dwell or burst fill clears 4.5:1
-  ([evidence](../field-te/evidence/run-timeline-p4-2026-09-28/README.md)). Sensor holds
+  a duration on a dwell or burst fill clears 4.5:1. Sensor holds
   and detect dots take the sensor ink, C2 init and firm marks the C2 ink, assignment
   diamonds hollow in the effector ink. Below, `--ew`, `--de`, `--ghost` and the CPA's
   text 3 name the strip's EW, DE, ghost and CPA inks. A hold chunk's opacity maps track

@@ -244,7 +244,7 @@ Breaking one of these breaks the app.
   the hole before it allocates and every other part once its last prefix row is copied.
   The worker empties the part list, so resident memory stays near one copy plus one chunk.
   At the retained cap on the 54-entity performance board `finishSummary` takes about
-  1.4 s in that worker (2026-09-23 evidence), off the page thread.
+  1.4 s in that worker, off the page thread.
   Progress `done` counts that prefix. A stop that leaves a hole sets `discarded` to the
   completed rows the prefix dropped, and the Run line prints the count. `cancel` returns
   false while an ending is set and after finish releases the run for the summary worker.
@@ -283,8 +283,7 @@ Breaking one of these breaks the app.
   for effective spreads and draw identities. Raw model specs are conservatively included;
   object key order is ignored and array order is preserved. `basisJson`
   (`src/model/basisJson.ts`) is that comparison, shared with provenance edits,
-  builtin reset and applied overrides. See the input matrix in
-  `docs/field-te/C1_COMPLETION.md` in Git history. A second worker slot runs `runSensitivity` and
+  builtin reset and applied overrides. A second worker slot runs `runSensitivity` and
   `runSweep` on demand.
   `engagementPicture` stays the deterministic path; the replicate loop never touches its cache.
 - **Factor sweep** (`src/playback/sweepFactors.ts`, the sweep section of `mcRun.ts`):
@@ -447,8 +446,7 @@ Breaking one of these breaks the app.
   pool (`workerPool.ts`), and `cancelSensitivityRun` posts it through
   `requestSensitivityCancel` to the sensitivity slot (`workerSlot.ts`); each terminates a
   worker silent for `CANCEL_GRACE_MS` or releases all live workers with one terminal error
-  when posting `cancel` throws. Measurements:
-  `docs/field-te/evidence/rf31-budget-2026-09-05/`.
+  when posting `cancel` throws.
 - **Real-mode statistics:** under `uncertainty: 'total'` and `sampling: 'lhs'`
   replicate i draws each uncertain field from stratum `perm(i)` of N strata, N the loop end
   (`stopCap` under a half-width target, else `replicates`; `sampling.ts`), so a replicate
@@ -730,7 +728,7 @@ Each fact below has exactly one definition. Read it there; never add a second co
 
 - **Sample grid:** `DT` (0.5 s) and `stepIndex` in `src/playback/clock.ts`. `tickStepS` in
   `src/charts/timeAxis.ts`. A chart's `tS` prop is quantized to DT by the caller. The sweep
-  step is a manifest parameter since slice 3.a: `McSettings.sweepStepS` (`Scenario.sweepStepS`,
+  step is a manifest parameter: `McSettings.sweepStepS` (`Scenario.sweepStepS`,
   default `DEFAULT_SWEEP_STEP_S` = DT, filled by `runSettings`) reaches `sim.ts`, `attrition.ts`,
   the fusion ring, the false-track scan clock and `intercept.ts` through `createSweepClock`;
   `TrialManifest.sweepStepS` and `RunManifest.sweepStepS` record it. A lane requests a finer
@@ -893,7 +891,7 @@ floored, decided }`: decided only when that C2 drew a latency (a C2 with no medi
   exactly 0 and is not floored). `AttritionTotals.operatorDecisions` and
   `operatorFlooredDecisions` count them per run; `McSummary` carries their per-replicate
   means through the merge and `validateMcSummary`; the Run progress line and the Outcome
-  record print "operator wait floored in N of M decisions" when N is not 0 (slice 3.0).
+  record print "operator wait floored in N of M decisions" when N is not 0.
 - **Physics switches** (`PhysicsSwitch` in `src/model/libraryField.ts`,
   `physicsSwitches(scenario)` in `types.ts`): `Scenario.physics` lists the engine
   simplifications a run switched on, and `physicsSwitches` is the one reader: deduplicated
@@ -1045,7 +1043,7 @@ legacyBeamPk`, empty on an old save. The Settings Physics section
   CI. Full-run conditional time means are labeled; quantities without a replicate
   statistic retain an individual planning-envelope label.
 - **Data package** (`data/library/<kind>/<slug>.json`, one file per model, `index.json`
-  for order and version, `DATA_PACKAGE_VERSION` 3 since the Phase 3 fields): every numeric spec field is a
+  for order and version, `DATA_PACKAGE_VERSION` 3): every numeric spec field is a
   `LibraryField` with value, unit,
   grade, layer, range type, condition, source and spread; categorical spec keys are bare
   `attributes`. A file's `spec` names the block its fields compile into and now admits
@@ -1115,7 +1113,7 @@ value)` holds the rule of every edited spec field. It owns the value that clears
   then doctrine; `sampleScenario` samples the same models. `FIELDS_BY_KIND` names the
   fields per kind: sensor `detectRangeM`, `trackInitS` and the four Phase 2 accuracy
   fields; effector `pk`, `engageTimeS`, `targetS`, `bdaS`; uas `rcsM2`; c2
-  `decisionLatencyS` (slice 3.a). A field with no resolver and a null nominal (an L3
+  `decisionLatencyS`. A field with no resolver and a null nominal (an L3
   accuracy field, a c2 with no median) draws nothing. `Scenario.uncertainty`
   (`UncertaintyMode`, `aleatory` or `total`, default `aleatory`) is what a replicate
   varies: under `total` the loop draws one `param` uniform per uncertain field through the
@@ -1138,10 +1136,10 @@ value)` holds the rule of every edited spec field. It owns the value that clears
   the one spread wording, shown by the Sources table and appended to the `PfTag` title.
 - **Fidelity** (`src/analysis/fidelity.ts`): `MODEL_TAGS` is the one tag table, one row
   for each of the twenty-seven model ids with a tier, a validation status and, where a
-  published method applies, a `standard` that quotes a row of section 8. Phase 2 added
-  `tracker`, `fusion`, `classification`, `operator` and `false-tracks`; Phase 3 adds
-  `radar-dwell`, `eoir-dri`, `rf-link`, `threat-flight`, `interceptor-miss`, `gun-burst`,
-  `de-dwell` and `hpm-field`. A sensor reports
+  published method applies, a `standard` that quotes a row of section 8 (including
+  `tracker`, `fusion`, `classification`, `operator`, `false-tracks`, `radar-dwell`,
+  `eoir-dri`, `rf-link`, `threat-flight`, `interceptor-miss`, `gun-burst`, `de-dwell` and
+  `hpm-field`). A sensor reports
   the tracker and false tracks, a C2 node fusion, classification and the operator.
   `modelsUsed
 (scenario)` and `modelsForEntity(scenario, id)` read the scenario, never the picture; the
@@ -1443,7 +1441,7 @@ value)` holds the rule of every edited spec field. It owns the value that clears
   `fillScenario` keeps it in a WeakMap by model object (`seedAdoptionOf`, never persisted),
   so the stamp follows the installed library and a baseline parse, a rejected import or
   New leaves no stale stamp; the Systems tab reads `loadNoticeFor(scenario.library)` and
-  prints a `seed v<N>` chip, N the data package version, on each adopted field (slice 3.0).
+  prints a `seed v<N>` chip, N the data package version, on each adopted field.
 - **Calibration posterior** (`src/analysis/calibrate.ts`, `CalibrationRecord` in
   `src/model/types.ts`): `familyFor` picks the family from the provenance unit
   (`fraction` is a proportion, `s` is a time) else from the spec key. A proportion takes
@@ -1502,7 +1500,7 @@ value)` holds the rule of every edited spec field. It owns the value that clears
   `doctrine.enabled = false` on a legacy fixture; pin `physics` on a golden fixture whose
   timeline must not move with a new engine model. `detection-outside-rings.json` and
   `layered-acoustic-merops.json` pin every switch except `singlePulseRadar`, so they hold
-  the pre-Phase-2 kill chain.
+  the truth-path fallback kill chain.
 - **Deterministic versus stochastic.** The deterministic run is the _planning envelope_:
   threshold detection at `pdDetect`, kills as mass, phases at 0. It carries a `limiting`
   finding on every gate. The Monte Carlo run is the _estimate_: every headline number is a
@@ -1740,7 +1738,7 @@ code implements the method in full.
 | Terrain data             | DTED (MIL-PRF-89020B), SRTM, USGS 3DEP                                                                                                                                                                            |
 | Symbology                | MIL-STD-2525 (already in use)                                                                                                                                                                                     |
 
-Phase 3 validation anchors are executable and dated. `flight.verify.test.ts` checks the
+Physics validation anchors are executable in the test suite. `flight.verify.test.ts` checks the
 seeded DJI Mavic 3 climb figure while `flight.test.ts` pins the hand-derived turn arc and
 wind vector. `rfLink.verify.test.ts` checks Mavic 3 links against RF-360 and ARDRONIS
 published ranges. `eoir.verify.test.ts` reproduces the Spynel-S 6000 detect point and

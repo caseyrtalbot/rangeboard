@@ -157,7 +157,7 @@ their canonical order. A checked box records a fallback in `Scenario.physics`;
 **Reset physics** clears the list. These edits use the existing scenario action, so
 they participate in undo, result invalidation and autosave. Every run and trial manifest
 records the list and lowers its fidelity floor to `fallback` while the list is not empty.
-All nine controls are active. Clearing the six Phase 3 fallbacks selects bounded target
+All nine controls are active. Clearing the six physical-model fallbacks selects bounded target
 flight, radar dwell integration, passive-RF link and bearing models, EO/IR DRI, physical
 kinetic effects, and optical/HPM effects. The corresponding model tags and validation
 status travel with the run record.

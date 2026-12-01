@@ -3,7 +3,7 @@
 RangeBoard is a local-first, single-user C-UAS test and evaluation planning web app. The
 Board has a meter-scaled canvas, a system and threat library, flight paths, playback,
 deterministic and Monte Carlo analysis. React 19, TypeScript, Vite. No
-backend. Persistence is `localStorage`.
+backend. Persistence is `localStorage` and IndexedDB.
 
 Every estimate carries its uncertainty, quantity, units, denominator and horizon. An
 unsourced number is a planning factor and is labeled as one.
@@ -14,7 +14,7 @@ unsourced number is a planning factor and is labeled as one.
 2. [Project guide](docs/PROJECT_GUIDE.md): features, data flow and refactor boundaries.
 3. [Document index](docs/README.md): current reference, dated records, source material.
 4. [Engineering reference](docs/ENGINEERING_REFERENCE.md): equations, one-source facts,
-   UI rules, the T&E module, the standards table.
+   UI rules, and the standards table.
 5. [Verification guide](docs/VERIFICATION.md): browser, import and recovery procedures.
 
 Source and tests decide what is built.
