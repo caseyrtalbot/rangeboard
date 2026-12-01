@@ -7,7 +7,7 @@ import { posAtTime } from '../geometry/geo'
 import { resolveEngagements } from './attrition'
 import { distanceFalloff, expenditureChannel, isHardKill, SHIP_DEAD_BELOW } from './pk'
 import { assessAllThreats } from './sim'
-import { buildTrackTimeline, effectorStatesAt, shotsInFlightAt, trackStatesAt } from './trackState'
+import { buildTrackTimeline, effectorStatesAt, shotsInFlightAt } from './trackState'
 
 /**
  * Hand-built scenarios with controlled specs so per-shot Pk is exactly
@@ -1341,10 +1341,10 @@ describe('physical release metadata and playback', () => {
       expect(release).toBe(ev.tS + 3.25)
       expect(ev.tEffectS).toBeGreaterThan(release)
       if (!moving) expect(ev.tEffectS - release).toBeCloseTo(2000 / 140, 12)
-      const tl = buildTrackTimeline(scenario, assessments, report)
+      const tl = buildTrackTimeline(scenario, report)
       expect(shotsInFlightAt(tl, release - 0.001)).toEqual([])
       expect(effectorStatesAt(tl, ev.tS).get(effector.id)).toBe('preparing')
-      expect(trackStatesAt(tl, ev.tS).get(uas.id)!.kineticSalvos).toBe(1)
+      expect(report.threats[0].shotsFired).toBe(1)
       expect(shotsInFlightAt(tl, release)[0].progress).toBe(0)
       const middle = shotsInFlightAt(tl, (release + ev.tEffectS) / 2)[0]
       expect(middle.progress).toBeCloseTo(0.5, 12)
@@ -1353,9 +1353,7 @@ describe('physical release metadata and playback', () => {
         posAtTime(scenario.paths[0].points, 20, scenario.paths[0].startDelayS, ev.tEffectS).pos,
       )
       expect(shotsInFlightAt(tl, ev.tEffectS)).toEqual([])
-      expect(trackStatesAt(tl, ev.tEffectS).get(uas.id)!.expectedKills).toBe(
-        report.threats[0].expectedKills,
-      )
+      expect(effectorStatesAt(tl, ev.tEffectS).get(effector.id)).toBe('depleted')
     },
   )
 })

@@ -1,39 +1,24 @@
 import type { EffectorSpec, Entity, Scenario, Vec2 } from '../model/types'
-import type { ThreatAssessment, ThreatClassification } from './sim'
 import type { AttritionReport, EngagementEvent } from './attritionReport'
-import { intervalIndexAt } from './intercept'
-import { deadTimeOf } from './deadTimes'
 import { DANGER_INK, EW_INK } from '../ui/ink'
 import { memberPositions, sampleFlightPath } from './tracks'
 import { profileFor } from '../model/integration'
-import { engineKeyOf } from '../model/scenario'
 import { engagementIsKinetic, engagementReleaseS } from './engagementTiming'
 
 /**
- * Per-track playback state for the board. `buildTrackTimeline` prefix-aggregates
- * the whole-run forecast once per scenario; the query functions then answer
- * each track's state at sim time t by binary search.
+ * Shot and effector playback timeline plus shared track-phase presentation
+ * tokens. `buildTrackTimeline` precomputes shot endpoints, release/effect
+ * windows and effector magazine expenditure once per (scenario, report); the
+ * query functions then answer shots in flight and effector live state at sim
+ * time t by binary search.
  *
  * Time semantics match the ledger: assignment is tS, physical release is
- * tReleaseS, and effect is tEffectS. Expenditure counts at assignment; kill
- * mass and jam mass count at effect. Unknown legacy release never draws flight.
- * A ghost is a threat whose every ship is dead under the one dead rule
- * (deadTimeOf, deadTimes.ts); a jammed track is the engine's continue-jam
- * probability replayed to t.
+ * tReleaseS, and effect is tEffectS. Magazine expenditure counts at assignment;
+ * unknown legacy release never draws flight.
  */
 
 /** Display-only hold for a beam or dwell with no modeled duration. */
 export const BEAM_DISPLAY_S = 0.6
-
-/**
- * Hold tolerance, seconds. The sweep samples every 0.5 s, so a query between
- * two samples still counts as held (same rule as heldAt in
- * src/analysis/threatAggregation.ts).
- */
-const HOLD_TOLERANCE_S = 0.25
-
-/** 'Continue' jam probability at which a track reads JAMMED between dwells. */
-const JAMMED_AT = 0.5
 
 /**
  * The one EW color for the jam beam, the jammed diamond and the J badge: an alias of
@@ -44,7 +29,6 @@ export const EW_JAM_COLOR = EW_INK
 /**
  * Track lifecycle, highest precedence first:
  * ghost > engaged > targeted > identified > tracked > searching > undetected.
- * ENGAGED latches: see TrackFileState.firstSalvoAtS.
  */
 export type TrackPhase =
   'undetected' | 'searching' | 'tracked' | 'identified' | 'targeted' | 'engaged' | 'ghost'
@@ -70,63 +54,6 @@ export const PHASE_STYLE = {
   engaged: { label: 'ENGAGED', color: '#f2795e' },
   ghost: { label: 'DEFEATED', color: '#6a7178' },
 } as const satisfies Record<TrackPhase, { label: string; color: string | null }>
-
-export interface TrackFileState {
-  uasId: string
-  phase: TrackPhase
-  /** Any sensor has held it at or before t. */
-  detected: boolean
-  /** A sensor holds it at t. */
-  heldNow: boolean
-  holdingSensorIds: string[]
-  /** Held at t, and every holding sensor is coasting: extrapolation after a missed scan, no measurement. */
-  coasting: boolean
-  /** Ladder rung reached by t. */
-  classification: ThreatClassification
-  /** Inside a usable ROE-gated effector window at t. */
-  targetedNow: boolean
-  /** Salvos assigned whose effect has not landed at t. */
-  incomingSalvos: number
-  /**
-   * Assignment time of the first salvo against this track, null while none has
-   * been assigned. The ENGAGED latch: a beam is incoming for only
-   * BEAM_DISPLAY_S, so a phase driven by incomingSalvos would flicker.
-   */
-  firstSalvoAtS: number | null
-  /** Salvos assigned at or before t, every expenditure channel summed. */
-  salvosAssigned: number
-  /** Kinetic rounds (interceptor, gun, net) assigned at or before t. */
-  kineticSalvos: number
-  /** Directed-energy bursts (DE, HPM) assigned at or before t. */
-  deSalvos: number
-  /** EW dwells (jammer) assigned at or before t. */
-  jamSalvos: number
-  /** Effects landed at or before t. */
-  effectsLanded: number
-  /** Expected kill mass landed at or before t, in ships. */
-  expectedKills: number
-  shipCount: number
-  /** shipCount minus expectedKills, floored at 0. */
-  residual: number
-  /** residual / shipCount, 0..1. */
-  residualFraction: number
-  /** Probability the track is degraded by a 'continue' jam at t, 0..1. */
-  jammedFraction: number
-  /**
-   * Effective jamming holds on this track at t: an EW dwell is live now, or the
-   * compounded 'continue' jam probability is at or above JAMMED_AT. Only dwells
-   * the engine fired count.
-   */
-  jammedNow: boolean
-  /** Every ship dead under the one dead rule (deadTimeOf). */
-  eliminated: boolean
-  /** Effect time of the salvo that killed the last ship; null while alive. */
-  eliminatedAtS: number | null
-  /** True when that last salvo came from a jammer. */
-  eliminatedBySoft: boolean
-  arrivalS: number | null
-  arrived: boolean
-}
 
 /** A salvo drawn on the canvas between launch and effect. */
 export interface ShotInFlight {
@@ -201,61 +128,6 @@ export function effectorEngagementMode(
   return effectorType ? TYPE_MODE[effectorType] : 'semi-active'
 }
 
-/** Ascending, disjoint inclusive intervals with their start times, for the binary search. */
-interface IntervalSeries {
-  intervals: Array<[number, number]>
-  /** Parallel to intervals: interval start times. */
-  starts: number[]
-}
-
-/** One sensor's hold history against one track, ascending. */
-interface HoldSeries extends IntervalSeries {
-  sensorId: string
-  /** Spans inside intervals the sensor held by extrapolation after a missed scan. */
-  coast: IntervalSeries
-}
-
-/** Everything one threat needs, pre-sorted into prefix arrays. */
-interface TrackSeries {
-  uasId: string
-  shipCount: number
-  holds: HoldSeries[]
-  firstDetectS: number | null
-  /** Ladder times ascending; rungs[i] is the highest rung reached by rungTS[i]. */
-  rungTS: number[]
-  rungs: ThreatClassification[]
-  /** Usable ROE-gated window; null unless the status is 'engageable'. */
-  windowS: [number, number] | null
-  arrivalS: number | null
-  /**
-   * Salvo assignment times ascending, split by EngagementEvent.channelClass:
-   * kinetic rounds, directed-energy bursts and EW dwells are three separate
-   * expenditures.
-   */
-  kineticTS: number[]
-  deTS: number[]
-  jamTS: number[]
-  assignTS: number[]
-  /** End of pending/display window; only zero-duration beams extend past effect. */
-  liveEndTS: number[]
-  /** EW dwell draw windows ascending (both jam and soft-kill channel). */
-  ewLiveStartTS: number[]
-  ewLiveEndTS: number[]
-  /** Effect times ascending with the running expected-kill mass. */
-  effectTS: number[]
-  killPrefix: number[]
-  /**
-   * Step function of the mean formation 'continue' jam probability:
-   * jamStepVal[i] holds from jamStepTS[i] until the next step. Steps rise at
-   * dwell effects and drop when a hold's illumination interval ends, matching
-   * the engine's JamHold rule.
-   */
-  jamStepTS: number[]
-  jamStepVal: number[]
-  eliminatedAtS: number | null
-  eliminatedBySoft: boolean
-}
-
 /** One ledger salvo with its geometry and draw window resolved at build time. */
 interface ShotRecord {
   effectorId: string
@@ -284,9 +156,8 @@ interface EffectorSeries {
   magazineSize: number | null
 }
 
-/** Built once per (scenario, assessments, report). Opaque to callers. */
+/** Built once per (scenario, report). Opaque to callers. */
 export interface TrackTimeline {
-  tracks: TrackSeries[]
   /** Magazine history per effector entity, for the depleted glyph cue. */
   effectors: EffectorSeries[]
   /** Every salvo, assignment time ascending. */
@@ -321,35 +192,8 @@ function lowerBound(sorted: number[], t: number): number {
   return lo
 }
 
-/** Prefix value for the first n entries; 0 when n is 0. */
-function prefixAt(prefix: number[], n: number): number {
-  return n > 0 ? prefix[n - 1] : 0
-}
-
 function ascending(a: number, b: number): number {
   return a - b
-}
-
-/** Rung order on the derived classification ladder. */
-const RUNG_RANK: Record<ThreatClassification, number> = {
-  pending: 0,
-  unknown: 1,
-  suspected: 2,
-  hostile: 3,
-}
-
-/** The 0.25 s tolerant hold test over one sensor's ascending, disjoint intervals. */
-function heldIn(series: IntervalSeries, tS: number): boolean {
-  // Candidates are the intervals that already started; ends ascend with
-  // starts, so the newest candidate carries the greatest end. The one before
-  // it is checked as well in case the tolerance widens two neighbours across
-  // the same instant.
-  const n = countAtMost(series.starts, tS + HOLD_TOLERANCE_S)
-  for (let i = n - 1; i >= 0 && i >= n - 2; i--) {
-    const [start, end] = series.intervals[i]
-    if (tS >= start - HOLD_TOLERANCE_S && tS <= end + HOLD_TOLERANCE_S) return true
-  }
-  return false
 }
 
 /** Kinetic zero-flight intervals have no travel; only beams get a display hold. */
@@ -359,220 +203,22 @@ function drawEndS(ev: EngagementEvent, releaseS: number | null): number {
     : ev.tEffectS
 }
 
-interface TimelineEntry {
-  scenario: Scenario
-  report: AttritionReport
-  timeline: TrackTimeline
-}
-
-const timelineCache = new WeakMap<ThreatAssessment[], TimelineEntry>()
-
-/**
- * `buildTrackTimeline`, cached by the assessments array it derives from, so a
- * timeline lives exactly as long as its picture; a key on the scenario would
- * pin every evicted picture through the undo history. The entry checks the
- * scenario and report identities, so a fresh picture never reads a stale
- * timeline. Never pass a spread or cloned scenario.
- */
-export function trackTimelineOf(
-  scenario: Scenario,
-  assessments: ThreatAssessment[],
-  report: AttritionReport,
-): TrackTimeline {
-  const key = engineKeyOf(scenario)
-  const hit = timelineCache.get(assessments)
-  if (hit && hit.scenario === key && hit.report === report) return hit.timeline
-  const timeline = buildTrackTimeline(key, assessments, report)
-  timelineCache.set(assessments, { scenario: key, report, timeline })
-  return timeline
-}
-
-/** Shot-only trial timeline: reuse physical timing without preparing forecast ghosts. */
-export function trialShotTimelineOf(scenario: Scenario, report: AttritionReport): TrackTimeline {
-  const hit = trialShotCache.get(report)
-  if (hit?.scenario === scenario) return hit.timeline
-  const timeline = buildTrackTimeline(scenario, [], report)
-  trialShotCache.set(report, { scenario, timeline })
-  return timeline
-}
-
 const trialShotCache = new WeakMap<
   AttritionReport,
   { scenario: Scenario; timeline: TrackTimeline }
 >()
 
-/** Prefix-aggregate the whole-run forecast. Pure; `trackTimelineOf` is the cached entry. */
-export function buildTrackTimeline(
-  scenario: Scenario,
-  assessments: ThreatAssessment[],
-  report: AttritionReport,
-): TrackTimeline {
-  const eventsByThreat = new Map<string, EngagementEvent[]>()
-  for (const ev of report.events) {
-    const list = eventsByThreat.get(ev.uasId)
-    if (list) list.push(ev)
-    else eventsByThreat.set(ev.uasId, [ev])
-  }
+/** Shot and effector timeline, cached by attrition report identity for a scenario. */
+export function trialShotTimelineOf(scenario: Scenario, report: AttritionReport): TrackTimeline {
+  const hit = trialShotCache.get(report)
+  if (hit?.scenario === scenario) return hit.timeline
+  const timeline = buildTrackTimeline(scenario, report)
+  trialShotCache.set(report, { scenario, timeline })
+  return timeline
+}
 
-  const tracks: TrackSeries[] = []
-  for (const a of assessments) {
-    if (a.status === 'no-path') continue
-    const entity = scenario.entities.find((e) => e.id === a.uasId)
-    const att = report.threats.find((x) => x.uasId === a.uasId)
-    const formationCount =
-      entity?.formation && entity.formation.count > 1 ? entity.formation.count : 1
-    const shipCount = att ? att.shipCount : formationCount
-    const evs = eventsByThreat.get(a.uasId) ?? []
-
-    const kineticTS: number[] = []
-    const deTS: number[] = []
-    const jamTS: number[] = []
-    const assignTS: number[] = []
-    const liveEndTS: number[] = []
-    const ewLiveStartTS: number[] = []
-    const ewLiveEndTS: number[] = []
-    for (const ev of evs) {
-      assignTS.push(ev.tS)
-      const releaseS = engagementReleaseS(ev, scenario)
-      if (ev.channelClass === 'ew') {
-        jamTS.push(ev.tS)
-        if (releaseS != null) {
-          ewLiveStartTS.push(releaseS)
-          ewLiveEndTS.push(drawEndS(ev, releaseS))
-        }
-      } else if (ev.channelClass === 'directed-energy') deTS.push(ev.tS)
-      else kineticTS.push(ev.tS)
-      liveEndTS.push(drawEndS(ev, releaseS))
-    }
-    kineticTS.sort(ascending)
-    deTS.sort(ascending)
-    jamTS.sort(ascending)
-    assignTS.sort(ascending)
-    liveEndTS.sort(ascending)
-    ewLiveStartTS.sort(ascending)
-    ewLiveEndTS.sort(ascending)
-
-    const byEffect = [...evs].sort((x, y) => x.tEffectS - y.tEffectS)
-    const effectTS: number[] = []
-    const killPrefix: number[] = []
-    let killSum = 0
-    for (const ev of byEffect) {
-      killSum += ev.killDelta
-      effectTS.push(ev.tEffectS)
-      killPrefix.push(killSum)
-    }
-
-    // Ghost cutoff: the one dead rule (deadTimes.ts), the effect that killed
-    // the last ship; the formation count stands in for a missing row.
-    const death = deadTimeOf(report, a.uasId, formationCount)
-    const eliminatedAtS = death?.tS ?? null
-    const eliminatedBySoft = death?.soft ?? false
-
-    // Engine rule (JamHold): per (ship, jammer) the dwells compound inside one
-    // in-range interval and the hold drops to zero at its end; independent
-    // jammers combine as 1 - product of misses. No interval data (a hand-built
-    // ledger) means the hold never lapses, like the engine's intervalIdx -1.
-    const nShips = Math.max(1, shipCount)
-    const windowsByEffector = new Map(a.effectorWindows.map((w) => [w.effectorId, w.intervals]))
-    const jamGroups = new Map<string, EngagementEvent[]>()
-    for (const ev of byEffect) {
-      if (ev.channel !== 'jam') continue
-      const ship = Math.min(Math.max(ev.shipIdx, 0), nShips - 1)
-      const key = `${ship}|${ev.effectorId}`
-      const list = jamGroups.get(key)
-      if (list) list.push(ev)
-      else jamGroups.set(key, [ev])
-    }
-    const jamBreaks: Array<{ t: number; ship: number; key: string; value: number }> = []
-    for (const [key, evs] of jamGroups) {
-      const ship = Number(key.slice(0, key.indexOf('|')))
-      const intervals = windowsByEffector.get(evs[0].effectorId)
-      let value = 0
-      let curIdx = Number.NaN // never equals anything, so the first dwell inits
-      let curEndS: number | null = null
-      for (const ev of evs) {
-        const idx = intervalIndexAt(intervals, ev.tEffectS)
-        if (idx !== curIdx) {
-          if (curEndS != null && value > 0) jamBreaks.push({ t: curEndS, ship, key, value: 0 })
-          value = 0
-          curIdx = idx
-          curEndS = idx >= 0 && intervals ? intervals[idx][1] : null
-        }
-        value += (1 - value) * ev.pk
-        jamBreaks.push({ t: ev.tEffectS, ship, key, value })
-      }
-      if (curEndS != null && value > 0) jamBreaks.push({ t: curEndS, ship, key, value: 0 })
-    }
-    jamBreaks.sort((x, y) => x.t - y.t)
-    const holdsByShip: Array<Map<string, number>> = Array.from({ length: nShips }, () => new Map())
-    const jamStepTS: number[] = []
-    const jamStepVal: number[] = []
-    for (let i = 0; i < jamBreaks.length; i++) {
-      const b = jamBreaks[i]
-      holdsByShip[b.ship].set(b.key, b.value)
-      // Fold every same-instant break in before emitting one step.
-      if (i + 1 < jamBreaks.length && jamBreaks[i + 1].t <= b.t + 1e-9) continue
-      let jamSum = 0
-      for (const holds of holdsByShip) {
-        let unjammed = 1
-        for (const v of holds.values()) unjammed *= 1 - v
-        jamSum += 1 - unjammed
-      }
-      jamStepTS.push(b.t)
-      jamStepVal.push(shipCount > 0 ? jamSum / shipCount : 0)
-    }
-
-    const cls = a.classificationAtS
-    const ladder: Array<{ t: number; rung: ThreatClassification }> = []
-    if (cls.unknownAtS != null) ladder.push({ t: cls.unknownAtS, rung: 'unknown' })
-    if (cls.suspectedAtS != null) ladder.push({ t: cls.suspectedAtS, rung: 'suspected' })
-    if (cls.hostileAtS != null) ladder.push({ t: cls.hostileAtS, rung: 'hostile' })
-    ladder.sort((x, y) => x.t - y.t)
-    const rungTS: number[] = []
-    const rungs: ThreatClassification[] = []
-    let reached: ThreatClassification = 'pending'
-    for (const step of ladder) {
-      if (RUNG_RANK[step.rung] > RUNG_RANK[reached]) reached = step.rung
-      rungTS.push(step.t)
-      rungs.push(reached)
-    }
-
-    const holds: HoldSeries[] = (a.sensorObservations ?? []).map((obs) => {
-      const intervals = [...obs.intervals].sort((x, y) => x[0] - y[0])
-      const coast = [...(obs.coastIntervals ?? [])].sort((x, y) => x[0] - y[0])
-      return {
-        sensorId: obs.sensorId,
-        intervals,
-        starts: intervals.map((iv) => iv[0]),
-        coast: { intervals: coast, starts: coast.map((iv) => iv[0]) },
-      }
-    })
-
-    tracks.push({
-      uasId: a.uasId,
-      shipCount,
-      holds,
-      firstDetectS: a.firstDetectS,
-      rungTS,
-      rungs,
-      windowS: a.status === 'engageable' ? a.windowS : null,
-      arrivalS: a.arrivalS,
-      kineticTS,
-      deTS,
-      jamTS,
-      assignTS,
-      liveEndTS,
-      ewLiveStartTS,
-      ewLiveEndTS,
-      effectTS,
-      killPrefix,
-      jamStepTS,
-      jamStepVal,
-      eliminatedAtS,
-      eliminatedBySoft,
-    })
-  }
-
+/** Precompute shot endpoints and effector magazine timelines. Pure; `trialShotTimelineOf` is the cached entry. */
+export function buildTrackTimeline(scenario: Scenario, report: AttritionReport): TrackTimeline {
   const effectorById = new Map<string, Entity>()
   const modeById = new Map<string, EffectorEngagementMode>()
   const effectors: EffectorSeries[] = []
@@ -647,84 +293,7 @@ export function buildTrackTimeline(
   }
   shots.sort((x, y) => x.tS - y.tS)
 
-  return { tracks, effectors, shots, shotTS: shots.map((s) => s.tS), maxSpanS }
-}
-
-/** Track state for every threat with a flight path, keyed by uasId. */
-export function trackStatesAt(tl: TrackTimeline, tS: number): Map<string, TrackFileState> {
-  const out = new Map<string, TrackFileState>()
-  for (const tr of tl.tracks) {
-    const holdingSensorIds: string[] = []
-    let coasting = false
-    for (const series of tr.holds) {
-      if (!heldIn(series, tS)) continue
-      holdingSensorIds.push(series.sensorId)
-      const inCoast = heldIn(series.coast, tS)
-      // One sensor with a live measurement makes the track measured, not coasting.
-      coasting = holdingSensorIds.length === 1 ? inCoast : coasting && inCoast
-    }
-    const heldNow = holdingSensorIds.length > 0
-    const detected = heldNow || (tr.firstDetectS != null && tr.firstDetectS <= tS)
-    const rungN = countAtMost(tr.rungTS, tS)
-    const classification = rungN > 0 ? tr.rungs[rungN - 1] : 'pending'
-    const targetedNow = tr.windowS != null && tS >= tr.windowS[0] && tS <= tr.windowS[1]
-
-    const kineticSalvos = countAtMost(tr.kineticTS, tS)
-    const deSalvos = countAtMost(tr.deTS, tS)
-    const jamSalvos = countAtMost(tr.jamTS, tS)
-    const incomingSalvos = countAtMost(tr.assignTS, tS) - countAtMost(tr.liveEndTS, tS)
-    const effectsLanded = countAtMost(tr.effectTS, tS)
-    const expectedKills = prefixAt(tr.killPrefix, effectsLanded)
-    const residual = Math.max(0, tr.shipCount - expectedKills)
-    const residualFraction = tr.shipCount > 0 ? residual / tr.shipCount : 0
-    const jammedFraction = prefixAt(tr.jamStepVal, countAtMost(tr.jamStepTS, tS))
-    const eliminated = tr.eliminatedAtS != null && tS >= tr.eliminatedAtS
-    // Each dwell start pairs with one dwell end, so starts-so-far minus
-    // ends-so-far counts the dwells live at t even when dwells overlap.
-    const ewDwellLive = countAtMost(tr.ewLiveStartTS, tS) - countAtMost(tr.ewLiveEndTS, tS) > 0
-    const jammedNow = !eliminated && (ewDwellLive || jammedFraction >= JAMMED_AT)
-
-    // Stays null until the first shot is taken: no field here may read ahead of t.
-    const firstSalvoAtS = tr.assignTS.length > 0 && tS >= tr.assignTS[0] ? tr.assignTS[0] : null
-
-    let phase: TrackPhase = 'undetected'
-    if (eliminated) phase = 'ghost'
-    else if (firstSalvoAtS != null) phase = 'engaged'
-    else if (targetedNow) phase = 'targeted'
-    else if (classification === 'hostile') phase = 'identified'
-    else if (heldNow) phase = 'tracked'
-    else if (detected) phase = 'searching'
-
-    out.set(tr.uasId, {
-      uasId: tr.uasId,
-      phase,
-      detected,
-      heldNow,
-      holdingSensorIds,
-      coasting,
-      classification,
-      targetedNow,
-      incomingSalvos,
-      firstSalvoAtS,
-      salvosAssigned: kineticSalvos + deSalvos + jamSalvos,
-      kineticSalvos,
-      deSalvos,
-      jamSalvos,
-      effectsLanded,
-      expectedKills,
-      shipCount: tr.shipCount,
-      residual,
-      residualFraction,
-      jammedFraction,
-      jammedNow,
-      eliminated,
-      eliminatedAtS: eliminated ? tr.eliminatedAtS : null,
-      eliminatedBySoft: eliminated && tr.eliminatedBySoft,
-      arrivalS: tr.arrivalS,
-      arrived: tr.arrivalS != null && tS >= tr.arrivalS,
-    })
-  }
-  return out
+  return { effectors, shots, shotTS: shots.map((s) => s.tS), maxSpanS }
 }
 
 /**

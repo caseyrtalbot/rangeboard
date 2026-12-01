@@ -547,8 +547,8 @@ src/playback/  clock.ts (DT = 0.5 s, stepIndex, stepCount, createSweepClock: the
                (deadTimeOf and expectedDeadTimes, the one per-ship dead rule), sweepState.ts (sweep
                state types), attrition.ts (resolveEngagements: fire distribution,
                expected kills, events), trackState.ts
-               (phase at t, trackTimelineOf), sweepAt.ts (the per-publication sweep memo:
-               hits, track states, effector states, held sensors), tactics.ts (threat
+               (PHASE_STYLE, trialShotTimelineOf, shotsInFlightAt, effectorStatesAt: shot
+               and effector timelines for sampled playback), tactics.ts (threat
                tactics), raid.ts, runSession.ts (thin adapter: toggle and reset commands),
                policy.ts (DrawPolicy), mcRun.ts (runReplicates, runSensitivity, runSweep, Stat,
                McSummary, SensitivitySummary, SweepSummary; reduces analysis/projection.ts quantities into bands and
@@ -1599,7 +1599,7 @@ Konva conventions:
   `simTimeS`, with outcome badges limited by the execution horizon. A layer never stores derived state. A layer may keep the previous render's
   records in a ref only to lend their identities to the records that did not change
   (`useRingModel` rings, `ThreatWezLayer` zones, `LiveScene` placements, tracks and spoke
-  ids; `sweepAt` lends hits, track states and effector states the same way), never to skip
+  ids), never to skip
   a derivation. Rings are one prepared model (`ringModel.ts`): `FootprintLayer` draws its
   records and `HudLayer` hit-tests it; neither derives ring geometry, and the HUD never
   imports a drawing file. Spoke callout geometry snaps to whole pixels in `labelLayout.ts`, so a
@@ -1617,8 +1617,7 @@ Konva conventions:
 - Sampled sensor/effector state and run-active rings use `trialSweepAt`; member outcomes
   and geometry use `trialTrackState`. `CanvasStage` passes the retained trial and horizon
   to `LiveScene`; `StaticScene`, the track card and detail panes read the same observations.
-  A forward preview never exposes later outcomes. Forecast `sweepAt` and `trackTimelineOf`
-  remain separate adapters keyed on `engineKeyOf(scenario)`.
+  A forward preview never exposes later outcomes.
 - A frame creates React elements for what moved. `EntityNode` is memoized on per-entity
   primitives (the leader length is one number computed from the zoom and the path
   speed), nothing reads `displayTimeS` for a pulse, and the flying entities render in

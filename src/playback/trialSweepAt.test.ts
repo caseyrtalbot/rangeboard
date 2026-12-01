@@ -64,7 +64,6 @@ describe('retained sampled sweep', () => {
   it('reuses preparation, released guidance and magazine states with no aggregate ghosts', () => {
     const { view } = mixedTrial()
     const timeline = trialShotTimelineOf(view.scenario, view.attrition)
-    expect(timeline.tracks).toEqual([])
     expect(trialSweepAt(view, 0.25).effectorStates.get('gun')).toBe('preparing')
     expect(shotsInFlightAt(timeline, 0.25)).toEqual([])
     expect(trialSweepAt(view, 0.75).effectorStates).toEqual(effectorStatesAt(timeline, 0.75))

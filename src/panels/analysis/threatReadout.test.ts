@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { engagementPicture } from '../../analysis/impact'
 import { threatPictureAt } from '../../analysis/threatAggregation'
 import { emptyScenario } from '../../model/seed'
-import { buildTrackTimeline } from '../../playback/trackState'
 import { useStore } from '../../state/store'
 import { ThreatPicture } from './ThreatPicture'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -78,13 +77,12 @@ describe('trial threat readout', () => {
     )
   })
 
-  it('does not reconstruct a pathless detection or use legacy caller inputs', () => {
+  it('returns untouched undetected state without a trial and does not reconstruct a pathless detection', () => {
     const input = fixture()
     const readout = threatReadoutAt({
       ...input,
       trial: null,
       tS: 50,
-      assessments: input.trial.assessments,
     })
     expect(readout.state).toBeUndefined()
     expect(readout.phase).toBe('undetected')
@@ -233,8 +231,7 @@ function forecastFixture(softShot = false, killDelta = 0.999) {
       },
     ],
   }
-  const timeline = buildTrackTimeline(scenario, assessments, report)
-  return { scenario, entity, assessments, report, timeline }
+  return { scenario, entity, assessments, report }
 }
 
 describe('forecast threat-picture wording (retained)', () => {

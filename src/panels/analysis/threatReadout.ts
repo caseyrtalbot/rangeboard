@@ -4,11 +4,9 @@ import type { DisplayUnits } from '../../geometry/geo'
 import { formatAxis, formatDistance, formatSpeed, formatTime } from '../../geometry/geo'
 import { modelFor, pathSpeed } from '../../model/scenario'
 import type { Entity, Scenario } from '../../model/types'
-import type { ThreatAssessment } from '../../playback/sim'
-import type { Sweep } from '../../playback/sweepAt'
 import { threatAltitudeFt } from '../../playback/tracks'
 import { PHASE_STYLE } from '../../playback/trackState'
-import type { TrackPhase, TrackTimeline } from '../../playback/trackState'
+import type { TrackPhase } from '../../playback/trackState'
 import type { TrialResultView } from '../../analysis/trialResult'
 import { trialMemberStatesAt } from '../../playback/trialTrackState'
 import type { TrialMemberState } from '../../playback/trialTrackState'
@@ -279,10 +277,6 @@ interface ThreatReadoutInput {
   units: DisplayUnits
   horizon?: ExecutionHorizon
   trialSweep?: TrialSweep
-  /** Transitional caller inputs; deliberately unused until those callers migrate. */
-  timeline?: TrackTimeline
-  assessments?: ThreatAssessment[]
-  sweep?: Pick<Sweep, 'hits' | 'states'>
 }
 
 /** One source for the compact overlay and the full threat telemetry rows. */
