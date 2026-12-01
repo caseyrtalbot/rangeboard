@@ -2,9 +2,7 @@ import type { TrialSelection } from '../../state/trialSelectors'
 import { trialResultOf } from '../../analysis/trialResult'
 import { formatTime } from '../../geometry/geo'
 import type { useTrialResult } from '../../state/useTrialResult'
-import { useStore } from '../../state/store'
 import { State } from '../../ui/kit'
-import { IconInfo } from '../../ui/icons'
 
 /**
  * Segmented control that carries a `data-role` for browser checks. The shared
@@ -53,8 +51,8 @@ export function trialStateText(selection: TrialSelection, horizonS?: number): st
     : `Simulated trial · T+${formatTime(horizonS)} observed`
 }
 
-// EmptyRow and NoteInfo live here so SystemStatus and the detail panes can use them
-// without importing DebriefRecord, which imports SystemStatus. DebriefRecord re-exports both.
+// EmptyRow lives here so SystemStatus and the detail panes can use it
+// without importing DebriefRecord, which imports SystemStatus.
 
 /** An empty-state row: the missing input or result named in a hollow warning state. */
 export function EmptyRow({ children }: { children: string }) {
@@ -64,20 +62,5 @@ export function EmptyRow({ children }: { children: string }) {
         {children}
       </State>
     </p>
-  )
-}
-
-/** A method note behind a 24 px (i); with field help on it also renders as a line. */
-export function NoteInfo({ label, note }: { label: string; note: string }) {
-  const showHelp = useStore((state) => state.ui.showFieldHelp)
-  return (
-    <>
-      <div className="frag-head">
-        <button type="button" className="field-info" aria-label={`About ${label}`} title={note}>
-          <IconInfo />
-        </button>
-      </div>
-      {showHelp && <p className="field-help">{note}</p>}
-    </>
   )
 }

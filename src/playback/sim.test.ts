@@ -952,7 +952,7 @@ describe('windows come only from effectors the detecting sensors can reach', () 
  * Typed integration semantics: routes over researched links carry latency and
  * the fc-uplink / requiredC2 / standalone rules. Scenarios are hand-built on
  * the x axis (ROE free so the gate is first detection); connections carry the
- * fields applyConnectSuggestion would set.
+ * fields completeConnect would set.
  */
 describe('typed kill-chain routing', () => {
   const common = { headingDeg: 0, color: null, notes: '' }

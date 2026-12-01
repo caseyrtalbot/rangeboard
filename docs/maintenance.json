@@ -25,9 +25,9 @@
         "src/model/types.ts",
         "src/playback/trackTypes.ts"
       ],
-      "sha256": "44bb84bdc0aaf9d4b70fa4030773b36b768f5e33d8c2411d145933feb2b77538",
-      "reviewedAt": "2026-10-21",
-      "note": "Phase lines: types.ts adds BoundaryType phase-line, PhaseLineDesignation, Boundary.designation and CapOrbit.exit; glossary gains a Phase line entry."
+      "sha256": "bac089ad85ac431e8f991e56e98ffb0f6cb09b8da6fc559db59436749bda9aaa",
+      "reviewedAt": "2026-12-01",
+      "note": "Row 5 Pass 5B: replaced deleted run timeline spec reference with links to docs/PROJECT_GUIDE.md and docs/ENGINEERING_REFERENCE.md."
     },
     {
       "document": "README.md",
@@ -53,18 +53,18 @@
       "inputs": [
         "src/"
       ],
-      "sha256": "2221265e82e82eb93aebbd583cf1b7b9d8f006601aaf8dc3fb57fd2026ef3d3f",
-      "reviewedAt": "2026-11-30",
-      "note": "Row 5 Pass 5A: removed dead forecast sweepAt.ts, trackTimelineOf/trackStatesAt, and unused ThreatReadoutInput fields; guide already reflects sampled playback and its text stands."
+      "sha256": "3a34b451b0ddc4925981fcb4b5266d95a63dbb7c19a324b68f9a7cc6147480bd",
+      "reviewedAt": "2026-12-01",
+      "note": "Row 5 Pass 5B: labeled TestCard run logs as compatibility storage distinct from IndexedDB saved runs; confirmed Prepare-only draft cancellation and phase-aware Validity button text."
     },
     {
       "document": "docs/ENGINEERING_REFERENCE.md",
       "inputs": [
         "src/"
       ],
-      "sha256": "87b30ea0aaddcf4b1b1651f25d88c4c0aa0efb7e5f092d4838a60c3c113d6e62",
-      "reviewedAt": "2026-11-30",
-      "note": "Row 5 Pass 5A: removed superseded sweepAt.ts and forecast trackTimelineOf/trackStatesAt references; updated trackState.ts description to shot and effector timelines for sampled playback."
+      "sha256": "e52d76e3efc0433225a501223770d93f74bfed5f506b052936887d96c6687b3b",
+      "reviewedAt": "2026-12-01",
+      "note": "Row 5 Pass 5B: removed NoteInfo reference, updated Escape precedence from interactionRouter.test.ts without retired Layout surface, and distinguished compatibility TestCard.runs (RunLogEntry) from IndexedDB runStore.ts."
     },
     {
       "document": "docs/VERIFICATION.md",
@@ -105,9 +105,9 @@
     {
       "document": "docs/HANDOFF.md",
       "inputs": [],
-      "sha256": "8e17f1d28f534c402b7c43df024a875b80301dcff2c895ab01957dc6c6619858",
-      "reviewedAt": "2026-11-16",
-      "note": "Rebase of phase lines and CAP egress onto the Measure tool and symbology primer: both features' text is present and the merged sections are consistent."
+      "sha256": "d3d73b5aa4abdaecf2878bbea8cdb7ec4a5e507d9a4400f4282f166e157b8c94",
+      "reviewedAt": "2026-12-01",
+      "note": "Row 5 Pass 5B: removed closed follow-up bullets for StatusBar validity, NoteInfo, and applyConnectSuggestion, plus stale NoteInfo landmine mention."
     },
     {
       "document": "docs/code-quality/Plan.md",
@@ -124,9 +124,9 @@
         "src/charts/",
         "src/canvas/layers/footprintStyle.ts"
       ],
-      "sha256": "e36a305af9c6127fd45032ddf756a6de34e5578ca8760eb9ee8b3db511d964b4",
-      "reviewedAt": "2026-11-16",
-      "note": "Rebase of phase lines and CAP egress onto the Measure tool and symbology primer: both features' text is present and the merged sections are consistent."
+      "sha256": "03bd31bf8203d597d0a72512e55e24d73c9c1f0a4d2972a12bd7d2bb2b8db71d",
+      "reviewedAt": "2026-12-01",
+      "note": "Row 5 Pass 5B: removed unused .frag-head and .frag-head > h3 rules from src/index.css; design system names no such selector and its text stands."
     }
   ],
   "historical": [

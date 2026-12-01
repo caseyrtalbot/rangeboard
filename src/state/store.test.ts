@@ -632,20 +632,20 @@ describe('connect suggestions', () => {
     expect(sug!.entityId).toBe(radar.id)
     expect(sug!.screen).toEqual({ x: 10, y: 20 })
     expect(sug!.autoConnected.map((a) => a.toId)).toContain(c2.id)
-    expect(sug!.candidates.map((a) => a.toId)).not.toContain(c2.id)
     // One undo removes the auto-created links.
     useStore.getState().undo()
     expect(useStore.getState().scenario.connections).toHaveLength(0)
   })
 
   it('a probable pair is offered, never auto-connected', () => {
-    const { c2, rf } = placeProbablePair()
+    const { rf } = placeProbablePair()
     useStore.getState().openConnectSuggestion(rf.id, { x: 0, y: 0 })
     const st = useStore.getState()
     expect(st.scenario.connections).toHaveLength(0)
-    const cand = st.ui.connectSuggestion?.candidates.find((c) => c.toId === c2.id)
-    expect(cand).toBeDefined()
-    expect(cand!.verdict.confidence).toBe('probable')
+    const sug = st.ui.connectSuggestion
+    expect(sug).not.toBeNull()
+    expect(sug!.entityId).toBe(rf.id)
+    expect(sug!.autoConnected).toHaveLength(0)
   })
 
   it('reopening after auto-connect offers nothing again', () => {
@@ -658,7 +658,7 @@ describe('connect suggestions', () => {
     expect(useStore.getState().ui.connectSuggestion).toBeNull()
   })
 
-  it('always:true opens the informational popup with zero candidates', () => {
+  it('always:true opens the informational popup with no auto-connected links', () => {
     const st = useStore.getState()
     // Two radars never pair, but KuRFS has a researched profile to show.
     st.addEntityFromModel('lib-kurfs', { x: 0, y: 0 })
@@ -667,7 +667,8 @@ describe('connect suggestions', () => {
     useStore.getState().openConnectSuggestion(kurfs.id, { x: 0, y: 0 }, { always: true })
     const sug = useStore.getState().ui.connectSuggestion
     expect(sug).not.toBeNull()
-    expect(sug!.candidates).toHaveLength(0)
+    expect(sug!.entityId).toBe(kurfs.id)
+    expect(sug!.autoConnected).toHaveLength(0)
   })
 
   it('always:true stays null for unprofiled custom models', () => {
@@ -688,34 +689,6 @@ describe('connect suggestions', () => {
     useStore.getState().openConnectSuggestion(radar.id, { x: 0, y: 0 })
     expect(useStore.getState().ui.connectSuggestion).toBeNull()
     expect(useStore.getState().scenario.connections).toHaveLength(0)
-  })
-
-  it('applyConnectSuggestion creates a typed connection in one undo step', () => {
-    const { c2, rf } = placeProbablePair()
-    useStore.getState().openConnectSuggestion(rf.id, { x: 0, y: 0 })
-    useStore.getState().applyConnectSuggestion([0])
-    const s = useStore.getState().scenario
-    expect(s.connections).toHaveLength(1)
-    const conn = s.connections[0]
-    expect(conn.fromId).toBe(rf.id)
-    expect(conn.toId).toBe(c2.id)
-    expect(conn.label).toBe('track data')
-    expect(conn.confidence).toBe('probable')
-    expect(conn.latencyS).toBe(0.5)
-    expect(conn.note).toBeTruthy()
-    expect(useStore.getState().ui.connectSuggestion).toBeNull()
-    useStore.getState().undo()
-    expect(useStore.getState().scenario.connections).toHaveLength(0)
-  })
-
-  it('applyConnectSuggestion skips pairs connected after the offer opened', () => {
-    const { c2, rf } = placeProbablePair()
-    useStore.getState().openConnectSuggestion(rf.id, { x: 0, y: 0 })
-    useStore.getState().beginConnect(rf.id)
-    useStore.getState().completeConnect(c2.id)
-    useStore.getState().applyConnectSuggestion([0])
-    expect(useStore.getState().scenario.connections).toHaveLength(1)
-    expect(useStore.getState().ui.connectSuggestion).toBeNull()
   })
 
   it('addEntityFromModel with a screen point opens the suggestion and auto-connects', () => {
@@ -1102,7 +1075,6 @@ describe('replaceScenario', () => {
         connectSuggestion: {
           entityId: sensor.id,
           screen: { x: 0, y: 0 },
-          candidates: [],
           autoConnected: [],
         },
       },

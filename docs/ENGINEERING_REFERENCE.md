@@ -136,7 +136,10 @@ Breaking one of these breaks the app.
   `OverrideSet` written by `overridesAutosaveAdapter` (`src/io/persistOverrides.ts`) from
   the separate `useOverrides` store with its own `OVERRIDES_RECOVERY_PREFIX`. Run history
   is not a localStorage key: `RUNS_DB_NAME` (`rangeboard.runs.v1`) names the IndexedDB
-  database `src/io/runStore.ts` owns, with a 64 MiB cap and oldest-first eviction. The removed T&E Ops workspace wrote
+  database `src/io/runStore.ts` owns, with a 64 MiB cap and oldest-first eviction; active
+  saved runs live there, distinct from compatibility `Scenario.testCards` and
+  `TestCard.runs` (`RunLogEntry`), which remain in saved scenario JSON solely for legacy
+  load and basis compatibility. The removed T&E Ops workspace wrote
   `rangeboard.te.v1` and `rangeboard.te.recovered.*`; nothing reads or lists them now,
   and no code deletes them. Recovery namespaces are the `_RECOVERY_PREFIX` exports:
   `SCENARIO_RECOVERY_PREFIX`, `BASELINE_RECOVERY_PREFIX`
@@ -1309,7 +1312,7 @@ value)` holds the rule of every edited spec field. It owns the value that clears
   without a finished ensemble for the current basis) and exports `TrialEventLedger` and
   `TrialManifestRecord`, which the Outcome records rows open in place.
   `EmptyRow` lives in `panels/analysis/controls.tsx`, so SystemStatus and the detail panes
-  use it without importing DebriefRecord; `NoteInfo` stays there with no current user. `isTypingTarget` is one export in `ui/typingTarget.ts`, used by App's
+  use it without importing DebriefRecord. `isTypingTarget` is one export in `ui/typingTarget.ts`, used by App's
   keyboard map and RunControl's run shortcut. `RightTab` is `'inspect' | 'analysis'`;
   `savedView` drops a saved `'library'` and App opens such a view on analysis.
   Monitor samples within the execution horizon: event counts include reached assignments,
@@ -1688,10 +1691,12 @@ Design system (`src/index.css`):
   off; the one tool that stays armed across a phase change), `]` (open or close the
   right drawer; the layout effect shifts the camera by half the canvas width change so
   the board center holds). Shortcuts are suppressed
-  while typing in inputs. Escape order: the command palette,
-  then an open dialog (Location, Calibrate), then a toolbar dropdown or the Layout
-  surface, then an armed placement or the open drawer, then the canvas draft and the
-  selection.
+  while typing in inputs. Escape order: a run-timeline hover tooltip (capture-phase
+  `window` listener in `Tooltip.tsx`), then the command palette or Settings dialog, then
+  the Location dialog, then the ROE dropdown (`usePopover` capture phase), then the
+  Library drawer or an armed placement, then two-point calibration (restoring toolbar
+  focus), then typing-target suppression, then board clear (canvas draft, one-point
+  calibration, active tool and selection).
 - Interaction routing (`src/canvas/interactionRouter.ts`): `routeInteraction(intent,
 state)` is the one owner of that Escape order and of click precedence. `App.tsx`
   (Escape, arming a placement, a tool change), `CanvasStage.tsx` (stage clicks, drops,

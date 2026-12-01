@@ -1,8 +1,9 @@
 # RangeBoard run timeline context
 
 Vocabulary for the run timeline: the strip under the board that shows every platform's
-activity in one run on a shared time axis. Terms only; the design lives in the run
-timeline spec and the implementation contracts in the engineering reference.
+activity in one run on a shared time axis. Terms only; feature behavior lives in
+[docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md) and implementation contracts in
+[docs/ENGINEERING_REFERENCE.md](docs/ENGINEERING_REFERENCE.md).
 
 ## Language
 

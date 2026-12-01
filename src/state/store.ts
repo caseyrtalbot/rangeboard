@@ -166,12 +166,11 @@ export interface UiState {
   contextMenu: { screen: Vec2; world: Vec2; entityId: string | null } | null
   /**
    * Connect offers after placing or dragging a linkable entity; screen px within
-   * the canvas host. `autoConnected` links already exist; `candidates` await a click.
+   * the canvas host. `autoConnected` links already exist.
    */
   connectSuggestion: {
     entityId: string
     screen: Vec2
-    candidates: SuggestedLink[]
     autoConnected: SuggestedLink[]
   } | null
   /** Armed tactic builder; the next canvas click commits the raid. */
@@ -334,11 +333,9 @@ export interface Store {
   beginConnect: (fromId: string) => void
   completeConnect: (toId: string) => void
   updateConnection: (id: string, patch: Partial<Connection>) => void
-  /** `always` opens the popup even with zero candidates (informational mode). */
+  /** `always` opens the popup even with no in-range links (informational mode). */
   openConnectSuggestion: (entityId: string, screen: Vec2, opts?: { always?: boolean }) => void
   dismissConnectSuggestion: () => void
-  /** ONE mutate creating the chosen candidate connections; duplicates skipped. */
-  applyConnectSuggestion: (indexes: number[]) => void
 
   // Boundaries and paths
   addDraftPoint: (p: Vec2) => void
@@ -992,7 +989,7 @@ export const useStore = create<Store>()((set, get) => {
       // Documented pairings in range wire themselves in one undoable step; the rest
       // still need a click.
       const autoConnected = all.filter((c) => c.verdict.confidence === 'documented')
-      const candidates = all.filter((c) => c.verdict.confidence !== 'documented')
+      const hasCandidates = all.some((c) => c.verdict.confidence !== 'documented')
       if (autoConnected.length > 0) {
         mutate((s) => {
           const added = typedConnections(s, autoConnected)
@@ -1002,34 +999,19 @@ export const useStore = create<Store>()((set, get) => {
       // Skip unprofiled (custom) models so the popup is never empty.
       const specId = get().scenario.entities.find((e) => e.id === entityId)?.specId ?? null
       const show =
-        candidates.length > 0 ||
+        hasCandidates ||
         autoConnected.length > 0 ||
         (opts?.always === true && profileFor(specId) != null)
       set((st) => ({
         ui: {
           ...st.ui,
-          connectSuggestion: show ? { entityId, screen, candidates, autoConnected } : null,
+          connectSuggestion: show ? { entityId, screen, autoConnected } : null,
         },
       }))
     },
 
     dismissConnectSuggestion: () =>
       set((st) => (st.ui.connectSuggestion ? { ui: { ...st.ui, connectSuggestion: null } } : st)),
-
-    applyConnectSuggestion: (indexes) => {
-      const suggestion = get().ui.connectSuggestion
-      get().dismissConnectSuggestion()
-      if (!suggestion) return
-      const chosen = indexes
-        .map((i) => suggestion.candidates[i])
-        .filter((c): c is SuggestedLink => c != null)
-      if (chosen.length === 0) return
-      mutate((s) => {
-        const added = typedConnections(s, chosen)
-        if (added.length === 0) return s
-        return { ...s, connections: [...s.connections, ...added] }
-      })
-    },
 
     updateConnection: (id, patch) =>
       mutate((s) => ({

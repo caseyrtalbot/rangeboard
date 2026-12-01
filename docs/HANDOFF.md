@@ -44,10 +44,6 @@ capture and not checked again.
   because focus stays on the same button (`RunHistory.tsx:364-375`).
 - Monitor `prior` takes the hold at the cursor, so a leaker that lost its hold before
   arrival reads `detect › leaked` (`NowScreen.tsx:139-144`).
-- The status-bar Validity count reads the forecast in every phase (`StatusBar.tsx:125`).
-  In Analyze the line reads the completed trial's `view.validity`, so the button can open
-  a line with a different count. The firing fixture's completed trial carries no
-  `view.validity`, so Analyze reads its forecast and labels it Forecast validity.
 - The Outcome operator floor stamp stays in the body (`OutcomeScreen.tsx:66-72`). It is a
   trial model note; moving it into the Validity line needs a `runValidity` finding.
 - At the full sensitivity depth Fragility shows the Morris and Sobol widget and no swing
@@ -86,8 +82,6 @@ capture and not checked again.
   `InfoButton` is defined in three screens and `IconDownload` in `CompareScreen.tsx`; the
   Monitor defeated state word carries an inline `--ghost` style (`NowScreen.tsx:337`);
   `.prepare-entity-group` has no rule.
-- `NoteInfo` in `panels/analysis/controls.tsx` has no user. Delete it with `.frag-head`
-  when no pane needs it.
 - `ForecastSettings.tsx` copies the replicate and seed bounds of `RunTab.tsx`, which does
   not export them. `FragilityScreen.tsx` keeps a local `TIME_CI_MIN_N = 30` that mirrors
   `mc.ts`.
@@ -125,8 +119,6 @@ capture and not checked again.
 
 - Connect all in the connect popup draws one `completeConnect` per link, so it costs one
   undo step per link; the removed candidate list made one (`ConnectSuggestPopup.tsx`).
-- `applyConnectSuggestion` and `ui.connectSuggestion.candidates` have no UI consumer; the
-  popup renders from `integrationBoardStatus`. Removing them is a store change.
 - The popup clamps itself inside the canvas host; the Inspector Network trigger still
   pre-clamps with its own 280 and 260 px constants (`Inspector.tsx`, `suggest()`).
 - A required spec id absent from the library prints as the raw id in the missing line,
@@ -446,9 +438,9 @@ capture and not checked again.
   inputs, textareas, selects, contenteditable and while `#settings-panel[open]`. App's
   keydown returns early on Meta or Ctrl plus Enter so the boundary and path tools do not
   finish on the run shortcut. Do not add a second listener in App.
-- `EmptyRow` and `NoteInfo` live in `panels/analysis/controls.tsx` (already in the
+- `EmptyRow` lives in `panels/analysis/controls.tsx` (already in the
   entry-graph freeze; a new module under `panels/analysis/` fails `check:entry-graph`);
-  import them from there. `.empty-row` and `.line-error` sit beside the
+  import it from there. `.empty-row` and `.line-error` sit beside the
   Field rules; a first-run instruction or a status sentence is an `EmptyRow`, an error
   line is for invalid input only, a method note goes behind the (i). Tests match
   `<p class="empty-row">` and the sentence, never the `State` internals.

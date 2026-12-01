@@ -1972,18 +1972,6 @@ p.muted.small {
   margin-left: 0;
 }
 
-/* A method-note head: the (i) and its help line (NoteInfo in controls.tsx). */
-.frag-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--h-default);
-}
-
-.frag-head > h3 {
-  margin: 0;
-}
-
 /* A slider and its numeric read-out on one line: the number is the precise
    entry, the slider is the coarse one. */
 .insp-inline {
