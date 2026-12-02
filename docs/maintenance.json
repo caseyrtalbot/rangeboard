@@ -6,9 +6,9 @@
         "package.json",
         "package-lock.json"
       ],
-      "sha256": "9ebf9ade234b544c6eeb1d6ddc082a5078a4f70c68460e3c4519365289317e9b",
-      "reviewedAt": "2026-12-01",
-      "note": "Doc hygiene: removed retired Q1-Q3 plan reference (T&E Ops greenfield) and noted IndexedDB alongside localStorage."
+      "sha256": "a9d098bd2aec1b81e4816b29c07b62c863b444f4c24a376bcdc7fe930cca190f",
+      "reviewedAt": "2026-12-02",
+      "note": "Merged PR #12 (markdownlint-cli2 0.24.0 -> 0.24.2 in package.json and package-lock.json); AGENTS.md names no package versions and stands."
     },
     {
       "document": "CLAUDE.md",
@@ -37,9 +37,9 @@
         "src/main.tsx",
         "package-lock.json"
       ],
-      "sha256": "7995b70ffa3e6d289c4092cf427bcadb0bfbf8cccf8f98cf25bdde5fb222c063",
-      "reviewedAt": "2026-12-01",
-      "note": "Doc hygiene: removed stale T&E module reference and noted IndexedDB alongside localStorage."
+      "sha256": "0af00e6a17540f540d9177adc0427f43831de9452444f50038f081a6b223c1c7",
+      "reviewedAt": "2026-12-02",
+      "note": "Merged PR #12 (markdownlint-cli2 0.24.0 -> 0.24.2 in package.json and package-lock.json); README.md names no package versions and stands."
     },
     {
       "document": "docs/README.md",
@@ -79,9 +79,9 @@
         ".nvmrc",
         "package-lock.json"
       ],
-      "sha256": "2b2165a075ef5f74f9f3148a76c534d8655da3d7e728c1bcceaf18fc55cd9371",
-      "reviewedAt": "2026-12-01",
-      "note": "Doc hygiene: reorganized tests by subsystem, removed historical phase chronology and links to pruned build-gate scripts, and aligned commands and browser checks with current code."
+      "sha256": "5b86701a0b80386106c03cd2393ecff15a95e74f49be9d3b028855e12355fba4",
+      "reviewedAt": "2026-12-02",
+      "note": "Merged PR #12 (markdownlint-cli2 0.24.0 -> 0.24.2 in package.json and package-lock.json); VERIFICATION.md names no package versions and stands."
     },
     {
       "document": "docs/WORKFLOW.md",
@@ -98,9 +98,9 @@
         ".nvmrc",
         "package-lock.json"
       ],
-      "sha256": "0dbe28ea8220db3814f201e48e66d5471cb161503897a3e73498b386b83afa1c",
-      "reviewedAt": "2026-12-01",
-      "note": "Doc hygiene: tightened bounded-change workflow, doc maintenance table, and handoff rules for current repo layout."
+      "sha256": "291c1dcf6edb0053ccd0937c365095137b22d485fa8123b1bade62565a4465da",
+      "reviewedAt": "2026-12-02",
+      "note": "Merged PR #12 (markdownlint-cli2 0.24.0 -> 0.24.2 in package.json and package-lock.json); WORKFLOW.md names no package versions and stands."
     },
     {
       "document": "docs/HANDOFF.md",
