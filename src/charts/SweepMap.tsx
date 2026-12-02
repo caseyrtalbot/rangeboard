@@ -1,12 +1,8 @@
 import { Fragment } from 'react'
 import { DT } from '../playback/clock'
 import type { SensitivityResponse, SweepCell } from '../playback/mcRun'
-import type { SweepFactor, SweepFactorId } from '../playback/sweepFactors'
-import {
-  SWEEP_ENVIRONMENT_PRESETS,
-  SWEEP_VALUES_MAX,
-  SWEEP_VALUES_MIN,
-} from '../playback/sweepFactors'
+import type { SweepFactor, SweepFactorId } from '../model/sweepSpecs'
+import { SWEEP_ENVIRONMENT_PRESETS, SWEEP_VALUES_MAX, SWEEP_VALUES_MIN } from '../model/sweepSpecs'
 import { bandMean, countSub, formatCount, statMean, timeStatSub } from '../panels/analysis/mc'
 
 export const SWEEP_FACTOR_LABELS: Record<SweepFactorId, string> = {

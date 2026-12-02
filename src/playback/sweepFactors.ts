@@ -7,66 +7,13 @@
  * edited by hand.
  */
 import { bearingDeg, rotatePoint } from '../geometry/geo'
-import type { Entity, EnvironmentSpec, FlightPath, Scenario, Vec2 } from '../model/types'
+import { SWEEP_ENVIRONMENT_PRESETS, SWEEP_VALUES_MAX, SWEEP_VALUES_MIN } from '../model/sweepSpecs'
+import type { SweepFactor, SweepFactorId } from '../model/sweepSpecs'
+import type { Entity, FlightPath, Scenario, Vec2 } from '../model/types'
 import { entityActive } from '../model/types'
 
-/** The factors a sweep can vary. */
-export type SweepFactorId =
-  'threatAltitudeFt' | 'threatSpeedMps' | 'approachAzimuthDeg' | 'raidSize' | 'environmentPreset'
-
-/** One swept factor and its grid values (2 to 6; the UI caps the grid at 36 cells). */
-export interface SweepFactor {
-  id: SweepFactorId
-  values: number[] | string[]
-}
-
-/** Fewest and most values one factor may take. */
-export const SWEEP_VALUES_MIN = 2
-export const SWEEP_VALUES_MAX = 6
-
-/**
- * Environment presets a sweep can select. Each sets the categorical
- * covariates the sensor model reads (sensorEnv.ts) and leaves wind,
- * temperature and field elevation as the scenario has them: those are the
- * range's own numbers and no preset invents new ones. Visibility follows the
- * precipitation default (VISIBILITY_BY_PRECIP).
- */
-export const SWEEP_ENVIRONMENT_PRESETS: ReadonlyArray<{
-  id: string
-  label: string
-  set: Pick<EnvironmentSpec, 'precipitation' | 'light' | 'emBackground'>
-}> = [
-  {
-    id: 'clear-day',
-    label: 'Clear day',
-    set: { precipitation: 'clear', light: 'day', emBackground: 'rural' },
-  },
-  {
-    id: 'clear-night',
-    label: 'Clear night',
-    set: { precipitation: 'clear', light: 'night', emBackground: 'rural' },
-  },
-  {
-    id: 'rain-day',
-    label: 'Rain, day',
-    set: { precipitation: 'rain', light: 'day', emBackground: 'rural' },
-  },
-  {
-    id: 'fog-day',
-    label: 'Fog, day',
-    set: { precipitation: 'fog', light: 'day', emBackground: 'rural' },
-  },
-  {
-    id: 'urban-day',
-    label: 'Urban clutter, day',
-    set: { precipitation: 'clear', light: 'day', emBackground: 'urban' },
-  },
-  {
-    id: 'urban-night',
-    label: 'Urban clutter, night',
-    set: { precipitation: 'clear', light: 'night', emBackground: 'urban' },
-  },
-]
+export { SWEEP_ENVIRONMENT_PRESETS, SWEEP_VALUES_MAX, SWEEP_VALUES_MIN }
+export type { SweepFactor, SweepFactorId }
 
 /** Active UAS entities that fly a path, in entity order: the threats a replicate runs. */
 function threatsWithPath(s: Scenario): Entity[] {

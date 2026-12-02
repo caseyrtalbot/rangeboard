@@ -18,12 +18,6 @@ the user asks.
 
 Candidates only — never treat an item here as active tasking without user confirmation.
 
-- **Bundle budget & preload split (verified on `main`):** `npm run check:bundle` currently
-  fails (`initialBytes: 402,975 B > 400,000 B` gzip-9) because 7 non-frozen JS chunks
-  (`store-*.js`, `horizon-*.js`, `seriesData-*.js`, `storageKeys-*.js`, `timeAxis-*.js`,
-  `ringLabels-*.js`, `kit-*.js`) are preloaded from `index.html`. Diagnose the static
-  import edge(s) splitting `store` out of the entry chunk and restore a passing
-  `check:bundle` gate.
 - **Orphaned legacy test-card store actions:** `addCard`, `addCardFromSelection`,
   `newCardVersion`, `updateCard`, `deleteCard`, `toggleCardEntity`, `addRun`, and
   `updateRun` in `src/state/store.ts`, `bumpCardVersion` in `src/state/labels.ts`, and
@@ -64,8 +58,13 @@ live in [ENGINEERING_REFERENCE.md](ENGINEERING_REFERENCE.md).
   after changes affecting entry or shared chunks.
 - Importing `useStore` in `src/ui/kit.tsx`, importing `TimelineBar.tsx` from
   `RunControl.tsx`, importing `deadTimes.ts` directly in `liveStats.ts` (use the
-  `threatAggregation.ts` re-export), or importing `usePopover.ts` statically from lazy
-  analysis chunks splits `store` into a preloaded chunk.
+  `threatAggregation.ts` re-export), importing `usePopover.ts` statically from lazy
+  analysis chunks, or importing `src/playback/sweepFactors.ts` by value from lazy
+  analysis chunks (`FragilityScreen.tsx`, `SweepMap.tsx` — use runtime-import-free
+  `src/model/sweepSpecs.ts` instead, since `mcRun.ts` statically imports `sweepFactors.ts`
+  for tree-shaken worker code) splits `store` into a preloaded chunk.
+- Entry headroom is tight (`entryBytes: 378,606 B / 380,000 B`, `initialBytes: 399,289 B /
+  400,000 B` gzip-9); run `npm run build && npm run check:bundle` after any entry edit.
 - `sql.js` must stay behind dynamic `import()` with its wasm URL.
 - No module under `src/playback/` or `src/engine/` may import `src/analysis/threatAggregation`
   or any React/Konva/DOM/store module.

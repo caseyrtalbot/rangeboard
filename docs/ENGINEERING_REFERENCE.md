@@ -286,7 +286,7 @@ Breaking one of these breaks the app.
   builtin reset and applied overrides. A second worker slot runs `runSensitivity` and
   `runSweep` on demand.
   `engagementPicture` stays the deterministic path; the replicate loop never touches its cache.
-- **Factor sweep** (`src/playback/sweepFactors.ts`, the sweep section of `mcRun.ts`):
+- **Factor sweep** (`src/model/sweepSpecs.ts`, `src/playback/sweepFactors.ts`, the sweep section of `mcRun.ts`):
   one ensemble per grid cell over one or two scenario factors. The request is
 
   ```ts
@@ -498,6 +498,8 @@ src/model/     types.ts (domain types, newId, resolvers like mountHeightOf, basi
                provenance adoption, ADOPTED_SEED_KEYS field adoption),
                integrationData.ts (researched pairings and profiles),
                seedSystems.ts (system presets), seedCards.ts,
+               sweepSpecs.ts (SweepFactorId, SweepFactor, SWEEP_VALUES_MIN/MAX, SWEEP_ENVIRONMENT_PRESETS:
+               runtime-import-free sweep specs shared with lazy Fragility/SweepMap UI),
                rcsFactors / signatureFactors / weaponFactors (PF tiers)
 src/geometry/  geo.ts (bearings, wedges, path interpolation, formatters), slant.ts (slant
                range, horizon), prng.ts (mulberry32, idHash, hashU01), webmerc.ts
@@ -553,8 +555,7 @@ src/playback/  clock.ts (DT = 0.5 s, stepIndex, stepCount, createSweepClock: the
                tactics), raid.ts, runSession.ts (thin adapter: toggle and reset commands),
                policy.ts (DrawPolicy), mcRun.ts (runReplicates, runSensitivity, runSweep, Stat,
                McSummary, SensitivitySummary, SweepSummary; reduces analysis/projection.ts quantities into bands and
-               imports no chart file), sweepFactors.ts (applySweepValue and the sweep
-               factor ids and presets), workerSlot.ts (the one worker slot: start, cancel, dispose),
+               imports no chart file), sweepFactors.ts (applySweepValue, re-exporting sweepSpecs.ts), workerSlot.ts (the one worker slot: start, cancel, dispose),
                mc.worker.ts + mcClient.ts + workerPool.ts (the replicate pool, sensitivity, sweep,
                Morris and Sobol protocol adapters), mergeSummaries.ts (partial merge by
                replicate index), sampling.ts (LHS strata), morris.ts, sobol.ts,

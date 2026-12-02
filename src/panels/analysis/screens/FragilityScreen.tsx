@@ -16,8 +16,8 @@ import {
   SWEEP_ENVIRONMENT_PRESETS,
   SWEEP_VALUES_MAX,
   SWEEP_VALUES_MIN,
-} from '../../../playback/sweepFactors'
-import type { SweepFactor, SweepFactorId } from '../../../playback/sweepFactors'
+} from '../../../model/sweepSpecs'
+import type { SweepFactor, SweepFactorId } from '../../../model/sweepSpecs'
 import { SWEEP_DEFAULTS, sobolBudgetWarning } from '../../../state/analysisRequests'
 import { useStore } from '../../../state/store'
 import { IconClose, IconInfo } from '../../../ui/icons'

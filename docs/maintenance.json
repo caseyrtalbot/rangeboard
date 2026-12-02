@@ -53,18 +53,18 @@
       "inputs": [
         "src/"
       ],
-      "sha256": "553ab506b18019e4a4bb079f7d9b8c7c6f57711aabb7bf52f9bf54a24f59ee6a",
-      "reviewedAt": "2026-12-01",
-      "note": "Doc hygiene: replaced historical Phase 3 fallback wording with current-state physical-model description."
+      "sha256": "d7e0b018b1583a759230977559e62883f02936b376604702d41fe228514b39e9",
+      "reviewedAt": "2026-12-02",
+      "note": "Verified Fragility and SweepMap entry links remain accurate after extracting pure sweep specs to src/model/sweepSpecs.ts."
     },
     {
       "document": "docs/ENGINEERING_REFERENCE.md",
       "inputs": [
         "src/"
       ],
-      "sha256": "b2fe9848946ca364fd32d29bca6b1b8a9522fdb2158853e4e6289529645d60e7",
-      "reviewedAt": "2026-12-01",
-      "note": "Doc hygiene: removed stale dated evidence links, slice labels, and historical phase phrasing while keeping all architectural invariants, equations, and standards intact."
+      "sha256": "2599ee53614e50ffbb52eb8e303bc4370bd715bae3ca9fd61344d8d8f5eb5ec9",
+      "reviewedAt": "2026-12-02",
+      "note": "Documented src/model/sweepSpecs.ts extraction from src/playback/sweepFactors.ts to keep lazy AnalysisPanel free of worker-only sweepFactors value imports."
     },
     {
       "document": "docs/VERIFICATION.md",
@@ -105,9 +105,9 @@
     {
       "document": "docs/HANDOFF.md",
       "inputs": [],
-      "sha256": "4d6431fd922bb1ba9ce24e83ddbdd3568e85eaed0b8aed3b128740979eb76a7e",
-      "reviewedAt": "2026-12-01",
-      "note": "Doc hygiene: rewrote handoff from 591 to ~105 lines; retired Q2/Q3 queue, purged stale Oct-02 nits and duplicate invariants, retained verified open items (including check:bundle preload split) and non-obvious landmines."
+      "sha256": "3c4c1ab463c5844e7aa6e8ef23d008f6bd1c8d26f408426be890d880969d1d66",
+      "reviewedAt": "2026-12-02",
+      "note": "Closed bundle budget preload-split follow-up and recorded sweepFactors.ts/sweepSpecs.ts landmine and current entry headroom."
     },
     {
       "document": "docs/design/DESIGN_SYSTEM.md",
@@ -117,9 +117,9 @@
         "src/charts/",
         "src/canvas/layers/footprintStyle.ts"
       ],
-      "sha256": "5d587abbbcfb847ede436d580387d4f6d471ed1b19415f15dc4868b8deb9a6cc",
-      "reviewedAt": "2026-12-01",
-      "note": "Doc hygiene: removed pruned evidence references and aligned status-bar Validity copy with current phase-aware behavior."
+      "sha256": "9601e8ae57bbbff0de8ac903b5e331ed387edcfc66865b12fbfb8477fb1e9e74",
+      "reviewedAt": "2026-12-02",
+      "note": "Verified SweepMap UI/visual design spec unchanged after moving sweep constants to src/model/sweepSpecs.ts."
     }
   ],
   "historical": [
