@@ -158,7 +158,7 @@ describe('run group basis and import compatibility', () => {
       'parameter p10/p90',
     )
     expect(out.resultGroups.sensitivity?.measures.interval).toContain('no mean confidence interval')
-  })
+  }, 60_000)
 })
 
 describe('run export physical launch timing', () => {
@@ -236,7 +236,7 @@ describe('saved run record round trip', () => {
     expect(parseRunRecordPackage(file)).toEqual(saved)
     // A bare record, the shape a hand-written or store-dumped file carries, reads the same.
     expect(parseRunRecordPackage(JSON.parse(JSON.stringify(saved)))).toEqual(saved)
-  })
+  }, 60_000)
 
   it('refuses a debrief export, which carries no run manifest', () => {
     const f = fixture()
@@ -273,5 +273,5 @@ describe('saved run record round trip', () => {
         ;(r.mc as Record<string, unknown>).seed = null
       }),
     ).toThrow('runRecord.mc.seed')
-  })
+  }, 60_000)
 })

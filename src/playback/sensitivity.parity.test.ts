@@ -29,7 +29,8 @@ const EXPECTED: Array<[string, number, number]> = [
 ]
 
 describe('sensitivityLoop parity on the JIATF-401 laydown', () => {
-  // The full loop runs 27 replicate sets of 30; shared CI took about 3 s.
+  // 27 replicate sets of 30. Main CI on 2026-12-02 took 27s; a slow runner
+  // exceeded the previous 30s limit. The pinned swing and se values are unchanged.
   it('keeps the leaker swing and paired se of every field', () => {
     const s = parseAutosave(JSON.stringify(fixture))
     expect(s.seed).toBe(4821)
@@ -74,5 +75,5 @@ describe('sensitivityLoop parity on the JIATF-401 laydown', () => {
       expect(r.responses!.minWarningS.lo).toBe(mc.minWarningS.mean)
       expect(r.responses!.salvos.lo).toBeCloseTo(salvos, 12)
     }
-  }, 30000)
+  }, 120_000)
 })

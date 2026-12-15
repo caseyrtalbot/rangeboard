@@ -53,18 +53,18 @@
       "inputs": [
         "src/"
       ],
-      "sha256": "d7e0b018b1583a759230977559e62883f02936b376604702d41fe228514b39e9",
-      "reviewedAt": "2026-12-02",
-      "note": "Verified Fragility and SweepMap entry links remain accurate after extracting pure sweep specs to src/model/sweepSpecs.ts."
+      "sha256": "e3bce7e3a5c6b56b81b4a741488e730cf24991487bf32abddc1a33515d160e13",
+      "reviewedAt": "2026-12-15",
+      "note": "Raised sensitivity.parity.test.ts to 120s and the runExport.test.ts runSensitivity cases to 60s after a slow CI runner exceeded 30s and 5s. Parity pins and the numerical-engine boundary are unchanged."
     },
     {
       "document": "docs/ENGINEERING_REFERENCE.md",
       "inputs": [
         "src/"
       ],
-      "sha256": "2599ee53614e50ffbb52eb8e303bc4370bd715bae3ca9fd61344d8d8f5eb5ec9",
-      "reviewedAt": "2026-12-02",
-      "note": "Documented src/model/sweepSpecs.ts extraction from src/playback/sweepFactors.ts to keep lazy AnalysisPanel free of worker-only sweepFactors value imports."
+      "sha256": "4846ff558363723a3bf3bcf244eb62d876b0d94760519d03987bb17eea07bf3d",
+      "reviewedAt": "2026-12-15",
+      "note": "Test-only timeouts: sensitivity.parity.test.ts 120s and runExport.test.ts runSensitivity cases 60s. Export shapes and parity pins in this reference are unchanged."
     },
     {
       "document": "docs/VERIFICATION.md",
@@ -79,9 +79,9 @@
         ".nvmrc",
         "package-lock.json"
       ],
-      "sha256": "d3bc781761b4a40d2406bca33485ee48cb304e2d8ae0eac8cf582274c1a7794c",
+      "sha256": "1849fb0c9ed2cb470bb4b4500567a438b8103e8972218fbf99c76b0078413524",
       "reviewedAt": "2026-12-15",
-      "note": "Vite 8.3.5 -> 8.3.7 and rolldown 1.2.15 -> 1.2.19 in package.json and package-lock.json for CVE-2026-140097; VERIFICATION.md names no package versions and its command table still matches package.json."
+      "note": "Vite 8.3.7 and rolldown 1.2.19 still match the command table. Raised runExport.test.ts runSensitivity cases to 60s after a slow runner exceeded the 5s default; the listed suites and expected values are unchanged."
     },
     {
       "document": "docs/WORKFLOW.md",
