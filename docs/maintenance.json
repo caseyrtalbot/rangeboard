@@ -6,9 +6,9 @@
         "package.json",
         "package-lock.json"
       ],
-      "sha256": "a9d098bd2aec1b81e4816b29c07b62c863b444f4c24a376bcdc7fe930cca190f",
-      "reviewedAt": "2026-12-02",
-      "note": "Merged PR #12 (markdownlint-cli2 0.24.0 -> 0.24.2 in package.json and package-lock.json); AGENTS.md names no package versions and stands."
+      "sha256": "b8113a04ff6da817fb0ca10fe3ec5fc0471fd0f47f9b28685f04ecad4c0c654b",
+      "reviewedAt": "2026-12-15",
+      "note": "Vite 8.3.5 -> 8.3.7 and rolldown 1.2.15 -> 1.2.19 in package.json and package-lock.json for CVE-2026-140097; AGENTS.md names no package versions and stands."
     },
     {
       "document": "CLAUDE.md",
@@ -37,9 +37,9 @@
         "src/main.tsx",
         "package-lock.json"
       ],
-      "sha256": "0af00e6a17540f540d9177adc0427f43831de9452444f50038f081a6b223c1c7",
-      "reviewedAt": "2026-12-02",
-      "note": "Merged PR #12 (markdownlint-cli2 0.24.0 -> 0.24.2 in package.json and package-lock.json); README.md names no package versions and stands."
+      "sha256": "7c5d926ac0eca6e9889941936a70b028dbe2676d94dffc5d5861f7f0f297cc87",
+      "reviewedAt": "2026-12-15",
+      "note": "Vite 8.3.5 -> 8.3.7 and rolldown 1.2.15 -> 1.2.19 in package.json and package-lock.json for CVE-2026-140097; README.md names no package versions and the npm ci / npm run dev commands still match."
     },
     {
       "document": "docs/README.md",
@@ -79,9 +79,9 @@
         ".nvmrc",
         "package-lock.json"
       ],
-      "sha256": "5b86701a0b80386106c03cd2393ecff15a95e74f49be9d3b028855e12355fba4",
-      "reviewedAt": "2026-12-02",
-      "note": "Merged PR #12 (markdownlint-cli2 0.24.0 -> 0.24.2 in package.json and package-lock.json); VERIFICATION.md names no package versions and stands."
+      "sha256": "d3bc781761b4a40d2406bca33485ee48cb304e2d8ae0eac8cf582274c1a7794c",
+      "reviewedAt": "2026-12-15",
+      "note": "Vite 8.3.5 -> 8.3.7 and rolldown 1.2.15 -> 1.2.19 in package.json and package-lock.json for CVE-2026-140097; VERIFICATION.md names no package versions and its command table still matches package.json."
     },
     {
       "document": "docs/WORKFLOW.md",
@@ -98,9 +98,9 @@
         ".nvmrc",
         "package-lock.json"
       ],
-      "sha256": "291c1dcf6edb0053ccd0937c365095137b22d485fa8123b1bade62565a4465da",
-      "reviewedAt": "2026-12-02",
-      "note": "Merged PR #12 (markdownlint-cli2 0.24.0 -> 0.24.2 in package.json and package-lock.json); WORKFLOW.md names no package versions and stands."
+      "sha256": "b8acf09374a2f9e707821a0e17023c75b6aea61edf92d770a770b14ba06a70d9",
+      "reviewedAt": "2026-12-15",
+      "note": "Vite 8.3.5 -> 8.3.7 and rolldown 1.2.15 -> 1.2.19 in package.json and package-lock.json for CVE-2026-140097; WORKFLOW.md names no package versions. The rolldown runtime-chunk budget still refers to the bundler output, and scripts/ is unchanged."
     },
     {
       "document": "docs/HANDOFF.md",
